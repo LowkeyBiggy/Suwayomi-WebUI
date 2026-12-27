@@ -476,15 +476,19 @@ const runBrowser = async (browserName) => {
     );
 
     await fresh.goto(`${ORIGIN}/about`);
-    const aboutCredit = fresh.getByText('CC BY-NC-SA 4.0', { exact: false });
-    await aboutCredit.waitFor({ timeout: 10_000 }).catch(() => {});
+    // The credit is a link under Links; wait for it (About loads its server info first), and say what showed if not.
+    const aboutLink = fresh.getByRole('link', { name: /Data: MangaBaka/ });
+    await aboutLink.waitFor({ timeout: 20_000 }).catch(() => {});
+    const aboutText = await aboutLink.innerText().catch(() => '');
     check(
         label('About: "Data: MangaBaka" and the full attribution line'),
-        (await fresh
-            .getByText('Data: MangaBaka')
-            .isVisible()
-            .catch(() => false)) && (await aboutCredit.isVisible().catch(() => false)),
-        {},
+        /Data: MangaBaka/.test(aboutText) && aboutText.includes('CC BY-NC-SA 4.0'),
+        aboutText ||
+            (await fresh
+                .locator('body')
+                .innerText()
+                .then((text) => text.slice(0, 600))
+                .catch(() => '')),
     );
 
     check(label('no page errors'), pageErrors.length === 0, pageErrors);
