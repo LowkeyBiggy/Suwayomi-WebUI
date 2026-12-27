@@ -46,6 +46,8 @@ export type RecMedia = {
     lastChapterAt?: number | null;
     /** `comick`: the score is Comick's (bayesian x 10), not AniList's ("CK" on the card, brief #21). */
     scoreSource?: 'comick' | null;
+    /** Similar v2: why the Similar service put it there (shared themes), and whether AniList readers recommend it. */
+    reason?: { why: string[]; readers: boolean } | null;
 };
 
 /**

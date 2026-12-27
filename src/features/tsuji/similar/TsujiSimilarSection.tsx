@@ -10,7 +10,7 @@ import { loadable } from 'react-lazily/loadable';
 import type { SimilarManga } from '@/features/tsuji/similar/useSimilarRecs.ts';
 
 // Lazy so the manga page chunk only grows by this wrapper; recs code loads with the section.
-const { SimilarSection } = loadable(() => import('@/features/tsuji/similar/SimilarSection.tsx'));
+const { SimilarSection } = loadable(() => import('@/features/tsuji/similar/v2/SimilarV2Section.tsx'));
 const { TsujiRawChips } = loadable(() => import('@/features/tsuji/raws/components/RawChips.tsx'));
 const { TlCompareCard } = loadable(() => import('@/features/tsuji/tlCompare/components/TlCompareCard.tsx'));
 

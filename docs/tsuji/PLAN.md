@@ -14,6 +14,58 @@ Working plan for the current feature and the report of its last run. State, rule
 5. Library load: no `checkForWebUIUpdate` error in the server log and no ~10 s stall.
 6. Tests cover list parsing, hide rules, merge-on-write for `tsuji_seen`, timeout + parallel landing, sort memory.
 
+# Similar v2 (branch `feat/similar-v2`)
+
+**Built** (2026-12-27). Off `custom` (r3464). Not shipped.
+
+**Why** (Cowork, 22 seeds, first 12 cards): today 66 % on theme, the Similar service 91.3 % (15 better, 7 equal, 0
+worse). AniList `tag_in` must match every tag (three at once: only the seed for 9 of 22 seeds), everything was keyed
+to AniList ids (Hand Jumper, MangaBaka 128, `oel`, could never show), `buildBakaSearch` left `oel` out, and AniList tags
+miss themes MangaBaka has.
+
+**The service** (Cowork-run, LAN only) on the relay base the drop map uses (`tsuji_commentsRelay`, else this host on
+4568), `/similar/v1/by-anilist/{id}?n=24` or `/similar/v1/by-title?q=&type=&n=24`, `&chip={id}&n=48` for a theme.
+
+1. **Service first** (`similar/v2/`): `SimilarSection` (now `v2/SimilarV2Section.tsx`) asks it by AniList id
+   (`tsuji_anilistId` or the AniList track record, no AniList call), else by title with the type from the genres
+   (Manhwa / Webtoon, Manhua, OEL, Manga). 4 s timeout; any non-200, timeout or network error mounts the old pipeline
+   (`LegacySimilarSection`, unchanged) silently. A good answer is kept for the session per call; `partial` is not.
+   While the service answers, none of the old pipeline's AniList calls are made.
+2. **Cards** in the service's order (the default "Best match"; the other sorts on the same list): `toBakaMedia` from
+   the item, so an item with an AniList id is an AniList card (list state, hiding, freshness, Top rated) once one
+   batched `id_in` details call per answer lands (kept for the tab); without one, a MangaBaka card whose preview has
+   "Open on MangaBaka" (`url`). Click is Find to read, as for every card.
+3. **Hide rule** unchanged (`passesFilters`): AniList / MAL id, else the normalized title against the library.
+4. **Reason line** under the title: `why` joined with " · ", a small "readers" mark when `via` has `readers`; nothing
+   for an empty `why`.
+5. **Theme chips** (up to 8) above the rail: a tap asks `chip={id}&n=48` (the rail shows its skeleton), active until
+   tapped again (back to the cached rail); a failed chip call goes back to the whole rail.
+6. **Fallback recall**: one aliased `Page` per seed tag (top 4 content tags by rank, `tag: $t`, `minimumTagRank: 60`,
+   `POPULARITY_DESC`, 25 each) in the hydrate request, merged and ordered by the summed seed-tag rank
+   (`recs/tagRecall.ts`); `buildBakaSearch` without a type filter adds `oel`.
+7. **Credit**: "Data: MangaBaka" in Similar's header (both pipelines) and the attribution line on the About page
+   (`TsujiAboutCredits`, upstream hook in `About.tsx`).
+8. No new address in the bundle: the relay base the drop map already uses.
+
+**Tests**: unit (`similarV2.test.ts`: the answer, paths, seed type, cards and reasons, per-tag recall merge and query;
+`tags.test.ts`: `oel`). `similar-v2.e2e.mjs`: the service's order with library titles hidden by id and by title,
+reason line and readers mark, one service call and no AniList recommendation calls, a chip (n=48) with Hand Jumper
+opening its MangaBaka page and back from the cache, by-title with the type, the service 503 falling back silently with
+4 recall pages and 24 tag candidates, "Data: MangaBaka" on both and on About.
+
+## Acceptance (Cowork, live)
+
+1. Doctor's Rebirth (129579): 10+ of the first 12 cards doctor / healer / medical; the first card has a reason line.
+2. Super Villain System (121627) and Shadow System (205175): 12 cards, 10+ System titles.
+3. Eternal Club (143956): chips include "Time Manipulation"; tapping it loads 48 cards with Hand Jumper, which opens.
+4. The Game That I Came From (133070): 12 of 12 game-world titles.
+5. Order on screen equals the service's `items` order for the same call.
+6. A library title never shows, with or without an AniList id.
+7. `systemctl stop similar` on CT100: Similar loads through the old pipeline, no error; a seed that showed only itself
+   in tag recall returns 15+ tag candidates. Start it again.
+8. Network: one service call per rail (two with a chip), no AniList recommendation calls when the service answered.
+9. "Data: MangaBaka" on the Similar view and the About page.
+
 # Fix: library Play button ignores the twin-aware resume (branch `feat/library-play-resume`)
 
 **Shipped** as r3464-50901b95 (2026-11-02). Off `custom` (r3461). **Cowork live check: accepted** (2026-11-03): The

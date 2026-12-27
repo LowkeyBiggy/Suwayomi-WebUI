@@ -8,7 +8,8 @@
 
 import { RECS_CACHE_TTL_MS } from '@/features/tsuji/Tsuji.constants.ts';
 import type { HydrateResponse, SeedResponse } from '@/features/tsuji/recs/aniListQueries.ts';
-import { HYDRATE_QUERY, SEED_QUERY } from '@/features/tsuji/recs/aniListQueries.ts';
+import { buildHydrateQuery, RECALL_TAG_COUNT, SEED_QUERY } from '@/features/tsuji/recs/aniListQueries.ts';
+import { mergeTagRecall } from '@/features/tsuji/recs/tagRecall.ts';
 import { getContentTags } from '@/features/tsuji/recs/media.ts';
 import { mergeCandidates } from '@/features/tsuji/recs/merge.ts';
 import type {
@@ -24,7 +25,6 @@ import { aniList, ANILIST_TIMEOUT_MS } from '@/features/tsuji/services/AniListCl
 import { TsujiCache } from '@/features/tsuji/services/TsujiCache.ts';
 import { AniListHealth } from '@/features/tsuji/services/aniListHealth.ts';
 
-const RECALL_TAG_COUNT = 3;
 const EXTERNAL_SOURCE_TIMEOUT_MS = ANILIST_TIMEOUT_MS.fast;
 const MAX_MAL_IDS = 25;
 /** Synopses are only shown in a tooltip / preview; keep cached entries small (TsujiCache caps localStorage). */
@@ -134,9 +134,10 @@ export const loadSimilar = async ({
     const { refs, hasFailure: hasExternalFailure } = await collectExternalRefs(anilistId, seed.idMal, signal);
     signal.throwIfAborted();
     const malIds = [...new Set(refs.flatMap(({ malId }) => (malId ? [malId] : [])))].slice(0, MAX_MAL_IDS);
-    const recallTags = getContentTags(seed)
-        .slice(0, RECALL_TAG_COUNT)
-        .map(({ name }) => name);
+    // The seed's top content tags by rank, one recall page each (Similar v2).
+    const recallTags = [...getContentTags(seed)]
+        .sort((a, b) => (b.rank ?? 0) - (a.rank ?? 0))
+        .slice(0, RECALL_TAG_COUNT);
 
     let recall: RecMedia[] = [];
     let malMapped: RecMedia[] = [];
@@ -144,11 +145,22 @@ export const loadSimilar = async ({
     if (recallTags.length || malIds.length) {
         try {
             const hydrated = await aniList.request<HydrateResponse>(
-                HYDRATE_QUERY,
-                { tags: recallTags, withTags: recallTags.length > 0, malIds, withMal: malIds.length > 0 },
+                buildHydrateQuery(recallTags.length),
+                {
+                    ...Object.fromEntries(recallTags.map(({ name }, index) => [`t${index}`, name])),
+                    malIds,
+                    withMal: malIds.length > 0,
+                },
                 { signal, timeoutMs: ANILIST_TIMEOUT_MS.fast },
             );
-            recall = hydrated.recall?.media ?? [];
+            recall = mergeTagRecall(
+                recallTags.map(({ name, rank }, index) => ({
+                    tag: name,
+                    rank: rank ?? 0,
+                    media: hydrated[`t${index}`]?.media ?? [],
+                })),
+                seed.id,
+            );
             malMapped = hydrated.mal?.media ?? [];
         } catch (error) {
             if (signal.aborted) {

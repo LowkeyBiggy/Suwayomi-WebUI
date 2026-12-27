@@ -73,3 +73,7 @@ export const htmlToPlainText = (html: string | null | undefined): string => {
 
 export const isAniListUrl = (url: string | null | undefined): url is string =>
     !!url && url.startsWith('https://anilist.co/');
+
+/** A MangaBaka page (Similar v2's cards without an AniList entry open it from the preview). */
+export const isMangaBakaUrl = (url: string | null | undefined): url is string =>
+    !!url && url.startsWith('https://mangabaka.org/');

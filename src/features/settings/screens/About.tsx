@@ -24,6 +24,7 @@ import { epochToDate } from '@/base/utils/DateHelper.ts';
 import { useAppTitle } from '@/features/navigation-bar/hooks/useAppTitle.ts';
 import { DebugInformation } from '@/features/settings/components/DebugInformation.tsx';
 import Stack from '@mui/material/Stack';
+import { TsujiAboutCredits } from '@/features/tsuji/similar/v2/TsujiAboutCredits.tsx';
 
 export function About() {
     const { t } = useLingui();
@@ -161,6 +162,7 @@ export function About() {
                 <ListItemLink to={aboutServer.discord} target="_blank" rel="noreferrer">
                     <ListItemText primary={t`Discord`} secondary={aboutServer.discord} />
                 </ListItemLink>
+                <TsujiAboutCredits />
             </List>
             <List
                 subheader={

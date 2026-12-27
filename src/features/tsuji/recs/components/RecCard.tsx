@@ -112,6 +112,46 @@ const FreshnessBadge = ({ freshness }: { freshness: NonNullable<Freshness> }) =>
     );
 };
 
+/** Similar v2: why the card is there ("Doctors · Surgery"), with a "readers" mark when AniList readers recommend it. */
+const ReasonLine = ({ why, readers }: { why: string[]; readers: boolean }) => {
+    const { t } = useLingui();
+    const text = why.join(' · ');
+    return (
+        <Typography
+            variant="caption"
+            data-reason
+            title={text}
+            sx={{
+                color: 'text.secondary',
+                lineHeight: 1.3,
+                display: '-webkit-box',
+                WebkitLineClamp: 2,
+                WebkitBoxOrient: 'vertical',
+                overflow: 'hidden',
+            }}
+        >
+            {text}
+            {readers && (
+                <Box
+                    component="span"
+                    title={t`AniList readers recommend it`}
+                    sx={{
+                        ml: 0.5,
+                        px: 0.5,
+                        borderRadius: 0.5,
+                        border: 1,
+                        borderColor: 'divider',
+                        fontSize: '0.65rem',
+                        whiteSpace: 'nowrap',
+                    }}
+                >
+                    {t`readers`}
+                </Box>
+            )}
+        </Typography>
+    );
+};
+
 const truncate = (text: string, max: number) => (text.length > max ? `${text.slice(0, max).trimEnd()}…` : text);
 
 export type RecCardProps = {
@@ -246,6 +286,7 @@ export const RecCard = memo(({ media, agreement = false, onOpen, onPreview, seen
             <TypographyMaxLines variant="body2" lines={2} sx={{ fontWeight: 600 }} title={title}>
                 {title}
             </TypographyMaxLines>
+            {!!media.reason?.why.length && <ReasonLine why={media.reason.why} readers={media.reason.readers} />}
             <Stack direction="row" sx={{ alignItems: 'center', gap: 0.75, color: 'text.secondary' }}>
                 {comicType && <Typography variant="caption">{t(COMIC_TYPE_LABELS[comicType])}</Typography>}
                 {popularity > 0 && (

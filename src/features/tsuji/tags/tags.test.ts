@@ -196,7 +196,7 @@ describe('MangaBaka search', () => {
         expect([params.get('page'), params.get('limit')]).toEqual(['2', '50']);
     });
 
-    it('no Type filter = comics only; adult on = every rating; score sort and minimum score', () => {
+    it('no Type filter = comics and English originals (oel); adult on = every rating; score sort and minimum score', () => {
         const params = new URLSearchParams(
             buildBakaSearch({
                 tagIds: [3081],
@@ -209,7 +209,7 @@ describe('MangaBaka search', () => {
                 limit: 50,
             }),
         );
-        expect(params.getAll('type')).toEqual(['manga', 'manhua', 'manhwa']);
+        expect(params.getAll('type')).toEqual(['manga', 'manhua', 'manhwa', 'oel']);
         expect(params.getAll('content_rating')).toEqual(['safe', 'suggestive', 'erotica', 'pornographic']);
         expect(params.get('sort_by')).toBe('score_desc');
         expect(params.get('rating_lower')).toBe('70');

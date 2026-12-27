@@ -766,7 +766,8 @@ const runBrowser = async (browserName) => {
         { mtlRows },
     );
 
-    // Other features' hosts (fonts, AniList for Similar) aside: this feature adds only the relay, and only /mtl/.
+    // Other features' hosts (fonts, AniList for Similar) and Similar's own relay call (Similar v2) aside: this
+    // feature adds only the relay, and only /mtl/.
     const knownHosts = [
         ORIGIN,
         RELAY,
@@ -775,8 +776,9 @@ const runBrowser = async (browserName) => {
         'https://graphql.anilist.co',
     ];
     check(
-        label('no new hosts besides the relay from the meta; relay calls are /mtl/ only'),
-        [...hosts].every((host) => knownHosts.includes(host)) && relayPaths.every((path) => path.startsWith('/mtl/')),
+        label("no new hosts besides the relay from the meta; relay calls are /mtl/ only (and Similar's /similar/)"),
+        [...hosts].every((host) => knownHosts.includes(host)) &&
+            relayPaths.every((path) => path.startsWith('/mtl/') || path.startsWith('/similar/')),
         { hosts: [...hosts], relayPaths: [...new Set(relayPaths)] },
     );
     // Meta keys this feature could touch (other features' own writes, e.g. the read scanlator, aside).

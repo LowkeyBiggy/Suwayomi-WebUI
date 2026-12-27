@@ -62,23 +62,38 @@ export type SeedResponse = {
     } | null;
 };
 
-/** Tag recall and MAL-id mapping share one request to save the rate budget. */
-export const HYDRATE_QUERY = `
+/** Seed tags asked for in tag recall (one AniList page each). */
+export const RECALL_TAG_COUNT = 4;
+
+/**
+ * Tag recall and MAL-id mapping share one request to save the rate budget. Recall asks one aliased page per seed tag
+ * (`t0`..`t3`): AniList's `tag_in` must match every tag, so three tags at once found almost nothing but the seed
+ * (Similar v2: 9 of 22 seeds). The pages are merged and scored by the seed tags each title came back for.
+ */
+export const buildHydrateQuery = (tagCount: number) => {
+    const tags = Array.from({ length: tagCount }, (_, index) => `t${index}`);
+    const variables = tags.map((alias) => `$${alias}: String, `).join('');
+    const pages = tags
+        .map(
+            (alias) => `${alias}: Page(perPage: 25) {
+            media(tag: $${alias}, type: MANGA, sort: [POPULARITY_DESC], minimumTagRank: 60) { ...TsujiMedia }
+        }`,
+        )
+        .join('\n        ');
+    return `
     ${MEDIA_FIELDS}
-    query TsujiSimilarHydrate($tags: [String], $withTags: Boolean!, $malIds: [Int], $withMal: Boolean!) {
-        recall: Page(perPage: 25) @include(if: $withTags) {
-            media(tag_in: $tags, type: MANGA, sort: [POPULARITY_DESC], minimumTagRank: 60) { ...TsujiMedia }
-        }
+    query TsujiSimilarHydrate(${variables}$malIds: [Int], $withMal: Boolean!) {
+        ${pages}
         mal: Page(perPage: 25) @include(if: $withMal) {
             media(idMal_in: $malIds, type: MANGA) { ...TsujiMedia }
         }
     }
 `;
+};
 
 export type HydrateResponse = {
-    recall?: { media: RecMedia[] | null } | null;
     mal?: { media: RecMedia[] | null } | null;
-};
+} & Partial<Record<`t${number}`, { media: RecMedia[] | null } | null>>;
 
 export const BY_MAL_QUERY = `
     query TsujiByMal($idMal: Int) {

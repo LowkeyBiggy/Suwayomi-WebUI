@@ -46,11 +46,12 @@ import { normalizeTitle } from '@/features/tsuji/recs/normalize.ts';
 import { AniListFallbackNote } from '@/features/tsuji/recs/components/AniListFallbackNote.tsx';
 import { useAniListScores } from '@/features/tsuji/recs/aniListScores.ts';
 import { applyAniListScores, sortByMergedScore } from '@/features/tsuji/recs/mergedScore.ts';
+import { MangaBakaCredit } from '@/features/tsuji/similar/v2/MangaBakaCredit.tsx';
 
-const SKELETON_KEYS = Array.from({ length: 8 }, (_, index) => `skeleton-${index}`);
+export const SKELETON_KEYS = Array.from({ length: 8 }, (_, index) => `skeleton-${index}`);
 
 /** Loading placeholder: one row of skeleton cards, the height of the row layout. */
-const SkeletonRow = styled('div')(({ theme }) => ({
+export const SkeletonRow = styled('div')(({ theme }) => ({
     display: 'grid',
     gridAutoFlow: 'column',
     gridAutoColumns: `${REC_CARD_WIDTH}px`,
@@ -62,7 +63,7 @@ const SkeletonRow = styled('div')(({ theme }) => ({
 const isCoarsePointer = () => typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;
 
 /** Row or wrapped grid, shared by every device through global meta (unset: grid on touch screens). */
-const useSimilarLayout = (): [SimilarLayout, (layout: SimilarLayout) => void] => {
+export const useSimilarLayout = (): [SimilarLayout, (layout: SimilarLayout) => void] => {
     const stored = useTsujiGlobalMeta()[TSUJI_META_KEYS.similarLayout];
     const [isCoarse] = useState(isCoarsePointer);
     const setLayout = useCallback((layout: SimilarLayout) => {
@@ -72,7 +73,11 @@ const useSimilarLayout = (): [SimilarLayout, (layout: SimilarLayout) => void] =>
     return [getSimilarLayout(stored, isCoarse), setLayout];
 };
 
-export const SimilarSection = ({ manga }: { manga: SimilarManga }) => {
+/**
+ * Similar before the Similar service (Similar v2): AniList / MAL / tag recall, Comick and the MangaBaka fill. Shown
+ * when the service doesn't answer (down, away from home, unknown series).
+ */
+export const LegacySimilarSection = ({ manga }: { manga: SimilarManga }) => {
     const { t } = useLingui();
     const { state, retry, refresh } = useSimilarRecs(manga);
     const [layout, setLayout] = useSimilarLayout();
@@ -275,6 +280,7 @@ export const SimilarSection = ({ manga }: { manga: SimilarManga }) => {
                     </Typography>
                 )}
                 <CommentsPill manga={manga} />
+                <MangaBakaCredit />
                 <Button size="small" onClick={() => setLayout(layout === 'grid' ? 'row' : 'grid')} sx={{ ml: 'auto' }}>
                     {layout === 'grid' ? t`Show as row` : t`Show all`}
                 </Button>

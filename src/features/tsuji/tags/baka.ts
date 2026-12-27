@@ -402,8 +402,8 @@ export const buildBakaSearch = ({
         params.set('tag_mode', 'or');
     }
     [...new Set(excludeIds)].sort((a, b) => a - b).forEach((id) => params.append('tag_not', String(id)));
-    (types.length ? types : (Object.keys(BAKA_TYPES) as ComicType[]))
-        .map((type) => BAKA_TYPES[type])
+    // No type filter: every comic type, English originals (`oel`) too (Similar v2: Hand Jumper was never found).
+    (types.length ? types.map((type) => BAKA_TYPES[type]) : [...Object.values(BAKA_TYPES), 'oel'])
         .sort()
         .forEach((type) => params.append('type', type));
     (showAdult ? ALL_RATINGS : SAFE_RATINGS).forEach((rating) => params.append('content_rating', rating));

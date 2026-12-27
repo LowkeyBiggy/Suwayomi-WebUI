@@ -680,6 +680,10 @@ msgstr "AniList is down: what's trending on Comick."
 msgid "AniList isn't serving this sort right now; showing the closest available order."
 msgstr "AniList isn't serving this sort right now; showing the closest available order."
 
+#: src/features/tsuji/recs/components/RecCard.tsx
+msgid "AniList readers recommend it"
+msgstr "AniList readers recommend it"
+
 #: src/features/tsuji/seen/components/TsujiSettingsDialog.tsx
 msgid "AniList username"
 msgstr "AniList username"
@@ -1862,6 +1866,11 @@ msgstr "Dark"
 #: src/features/reader/settings/ReaderSettings.constants.tsx
 msgid "Darken"
 msgstr "Darken"
+
+#: src/features/tsuji/similar/v2/MangaBakaCredit.tsx
+#: src/features/tsuji/similar/v2/TsujiAboutCredits.tsx
+msgid "Data: MangaBaka"
+msgstr "Data: MangaBaka"
 
 #: src/features/settings/screens/ServerSettings.tsx
 msgid "Database"
@@ -3581,6 +3590,7 @@ msgstr "Not yet released"
 
 #: src/features/tsuji/forYou/components/ForYouTab.tsx
 #: src/features/tsuji/similar/SimilarSection.tsx
+#: src/features/tsuji/similar/v2/SimilarV2Section.tsx
 msgid "Nothing left after filters."
 msgstr "Nothing left after filters."
 
@@ -3701,6 +3711,10 @@ msgstr "Open in WebView"
 #: src/features/tsuji/recs/components/RecPreviewDialog.tsx
 msgid "Open on AniList"
 msgstr "Open on AniList"
+
+#: src/features/tsuji/recs/components/RecPreviewDialog.tsx
+msgid "Open on MangaBaka"
+msgstr "Open on MangaBaka"
 
 #: src/features/reader/settings/behaviour/components/ReaderSettingExitMode.tsx
 msgid "Open page on exit"
@@ -4024,6 +4038,10 @@ msgstr "Reader notes ({count}, may spoil)"
 msgid "Reader width"
 msgstr "Reader width"
 
+#: src/features/tsuji/recs/components/RecCard.tsx
+msgid "readers"
+msgstr "readers"
+
 #: src/features/tsuji/drops/components/ReadersBlock.tsx
 msgid "Readers"
 msgstr "Readers"
@@ -4071,6 +4089,7 @@ msgstr "Red"
 #: src/features/tsuji/forYou/components/ForYouTab.tsx
 #: src/features/tsuji/seen/components/TsujiSettingsDialog.tsx
 #: src/features/tsuji/similar/SimilarSection.tsx
+#: src/features/tsuji/similar/v2/SimilarV2Section.tsx
 msgid "Refresh"
 msgstr "Refresh"
 
@@ -4529,6 +4548,7 @@ msgid "Show adult titles"
 msgstr "Show adult titles"
 
 #: src/features/tsuji/similar/SimilarSection.tsx
+#: src/features/tsuji/similar/v2/SimilarV2Section.tsx
 #: src/features/tsuji/tlCompare/components/TlCompareCard.tsx
 msgid "Show all"
 msgstr "Show all"
@@ -4538,6 +4558,7 @@ msgid "Show all duplicated entries in your library"
 msgstr "Show all duplicated entries in your library"
 
 #: src/features/tsuji/similar/SimilarSection.tsx
+#: src/features/tsuji/similar/v2/SimilarV2Section.tsx
 msgid "Show as row"
 msgstr "Show as row"
 
@@ -4657,10 +4678,12 @@ msgid "Shows a dialog in case the version of the server has changed"
 msgstr "Shows a dialog in case the version of the server has changed"
 
 #: src/features/tsuji/similar/SimilarSection.tsx
+#: src/features/tsuji/similar/v2/SimilarV2Section.tsx
 msgid "Similar"
 msgstr "Similar"
 
 #: src/features/tsuji/similar/SimilarSection.tsx
+#: src/features/tsuji/similar/v2/SimilarV2Section.tsx
 msgid "Similar titles"
 msgstr "Similar titles"
 
@@ -5051,6 +5074,10 @@ msgstr "Theme"
 #: src/features/settings/screens/Appearance.tsx
 msgid "Theme mode"
 msgstr "Theme mode"
+
+#: src/features/tsuji/similar/v2/SimilarV2Section.tsx
+msgid "Themes"
+msgstr "Themes"
 
 #: src/features/reader/viewer/components/ReaderTransitionPage.tsx
 msgid "There is no next chapter"

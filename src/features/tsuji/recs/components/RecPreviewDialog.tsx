@@ -34,6 +34,7 @@ import {
     getVisibleTags,
     htmlToPlainText,
     isAniListUrl,
+    isMangaBakaUrl,
 } from '@/features/tsuji/recs/media.ts';
 import { isUnmatchedMedia } from '@/features/tsuji/tags/baka.ts';
 import { DropPreviewLine } from '@/features/tsuji/drops/components/DropChips.tsx';
@@ -167,6 +168,17 @@ export const RecPreviewDialog = ({
                         startIcon={<OpenInNewIcon />}
                     >
                         {t`Open on AniList`}
+                    </Button>
+                )}
+                {isMangaBakaUrl(media.siteUrl) && (
+                    <Button
+                        component="a"
+                        href={media.siteUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        startIcon={<OpenInNewIcon />}
+                    >
+                        {t`Open on MangaBaka`}
                     </Button>
                 )}
                 <Button variant="contained" startIcon={<SearchIcon />} onClick={() => onFind(media)}>
