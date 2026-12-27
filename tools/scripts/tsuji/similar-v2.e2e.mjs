@@ -475,7 +475,10 @@ const runBrowser = async (browserName) => {
         {},
     );
 
-    await fresh.goto(`${ORIGIN}/about`);
+    // To About through the menu, as a reader gets there: a cold load of /about can race upstream's DebugInformation,
+    // which reads `downloadStatus.queue.length` before download status has loaded (CI's Firefox crashed on it).
+    await fresh.getByRole('link', { name: 'About' }).first().click();
+    await fresh.waitForURL('**/about', { timeout: 10_000 }).catch(() => {});
     // The credit is a link under Links; wait for it (About loads its server info first), and say what showed if not.
     const aboutLink = fresh.getByRole('link', { name: /Data: MangaBaka/ });
     await aboutLink.waitFor({ timeout: 20_000 }).catch(() => {});

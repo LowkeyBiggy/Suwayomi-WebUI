@@ -176,6 +176,10 @@ root: `gql_codegen.offline.ts`. Added: `docs/tsuji/**`, `.github/workflows/tsuji
   AniList call; D1 in r3452). Shared requests must not be cancelled by one caller's unmount.
 - **oxfmt on a folder** reformats files you did not touch: review `git status` and revert stray changes before
   committing.
+- **Upstream About page race**: `DebugInformation` reads `downloadStatus.queue.length` in a hook before its loading
+  check, so a cold load of `/about` crashes to the error page when About's lazy chunk wins the race against the
+  download-status query (CI Firefox, 2026-12-27). Reach About through the menu in e2e; a real fix is an upstream
+  change, outside the one-line-hook rule.
 - **The shell safety check** can refuse long heredocs it cannot parse. Write the script to a scratch file and run it.
 - **Cloud containers reset** and lose uncommitted work: commit and push early.
 - **MangaBaka's Cloudflare** answers 403 to a HeadlessChrome User-Agent in live browser tests. Mocked e2e runs are
