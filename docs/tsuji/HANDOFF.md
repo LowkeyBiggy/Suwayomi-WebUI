@@ -6,18 +6,49 @@ WebUI flavor. Current plan and last execution report: [PLAN.md](PLAN.md).
 
 ## State (2026-12-27)
 
-| Branch             | Commit             | What                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| ------------------ | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `custom`           | `50901b95` (r3464) | Briefs #1-#21 + MTL read-ahead in the reader + reader resume ("English ran out", MTL inline, For You fixes, saved AniList list, "Compare translations" card, AniList outage fallback, ...). #20: drop rate + drop map, "▼3%" chips, preview drop line, library Drop rate sort, translated reader notes, v6 labels vs peers. #21: one hide rule for Comick cards, one Top rated list (AniList scores, "CK"), "> 1 YR" / "> 6 MO" / "> 3 MO" / "LATE" tags; unlinked Comick entries found on AniList by title. Library Play button resumes like the series page. Shipped 2026-11-02. |
-| `chore/docs-r3464` | this               | Docs only: r3464 shipped. Rides along with the next ship.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `feat/similar-v2`  | this               | Similar v2: the private Similar service first (reasons, theme chips, MangaBaka cards), the old pipeline as a silent fallback with per-tag recall; "Data: MangaBaka" credit. Prerelease, not shipped.                                                                                                                                                                                                                                                                                                                                                                               |
-| `master`           | upstream           | Untouched mirror of Suwayomi/Suwayomi-WebUI. Never push to it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| Branch             | Commit                     | What                                                                                                                                                                           |
+| ------------------ | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `custom`           | `50901b95` (r3464, Latest) | Briefs #1-#21, MTL read-ahead, reader resume, translated drop notes, Comick unlinked entries, drop rate v6, library Play resume. Shipped 2026-11-02, accepted live 2026-11-03. |
+| `chore/docs-r3464` | `a5047ffe`                 | Docs only: r3464 shipped and accepted. Already the base of `feat/similar-v2`, so it ships with it.                                                                             |
+| `feat/similar-v2`  | `540fd68a` + docs          | **In progress:** Similar v2 (below). Pushed; no prerelease yet (CI did not run, see Traps).                                                                                    |
+| `master`           | upstream                   | Untouched mirror of Suwayomi/Suwayomi-WebUI. Never push to it.                                                                                                                 |
 
 Server: Suwayomi-Server **v2.4.2366** (upgraded 2026-10-19 from v2.3.2243; r3401 verified on it 2026-10-20), flavor
 Custom. MangaFire is gone (library on Atsumaru, Comix, ...); 32 raw sources (KR/JP/CN) installed, linked and
 machine-translated by server-side jobs (rawfinder, mtl-engine on VM110; brief #6 v2). Phone passes and phone UX are
 optional: the owner reads on the desktop / projector only.
-Remotes: `origin` = Tsuji-Hub/Suwayomi-WebUI (public fork), `upstream` = Suwayomi/Suwayomi-WebUI.
+Remotes: `origin` = Tsuji-Hub/Suwayomi-WebUI (public fork; GitHub now redirects it to LowkeyBiggy/Suwayomi-WebUI,
+see Traps), `upstream` = Suwayomi/Suwayomi-WebUI.
+
+## In progress: Similar v2 (`feat/similar-v2`)
+
+Brief and acceptance list: PLAN.md, "Similar v2". Similar asks the private Similar service on the relay
+(`/similar/v1/`) first and falls back to the old pipeline silently. Code: `src/features/tsuji/similar/v2/`.
+
+| Build item                                                                             | State |
+| -------------------------------------------------------------------------------------- | ----- |
+| 1. Service first (4 s timeout, silent fallback, session cache, no cache for `partial`) | Done  |
+| 2. Cards in the service's order (AniList card path with id, MangaBaka card without)    | Done  |
+| 3. Hide rule (by id, else by normalized title)                                         | Done  |
+| 4. Reason line + "readers" mark                                                        | Done  |
+| 5. Theme chips (`chip=&n=48`, rail-only loading)                                       | Done  |
+| 6. Fallback recall (one aliased page per tag) + `oel` in MangaBaka searches            | Done  |
+| 7. "Data: MangaBaka" in Similar's header + attribution on About                        | Done  |
+| 8. No new address (relay base reused)                                                  | Done  |
+
+Verified: `pnpm test:tsuji` (463), all 17 e2e scripts in Chromium (`similar-v2.e2e.mjs` covers acceptance 3, 5, 6, 7,
+8, 9 against a fake service). **Not verified:** Firefox (not installed in the cloud container), the prerelease build,
+and every live acceptance item 1-9 against the real service (Cowork's job, after a prerelease exists).
+
+Next steps:
+
+1. Get CI to run on `feat/similar-v2` (Actions looks paused: the owner re-enables it, then pushes again), report the
+   prerelease tag and sha256, open the draft PR against `custom`.
+2. Cowork deploys and runs acceptance 1-9; fix what fails; "ship" on the owner's word.
+
+Open questions for the owner (current behaviour in brackets): clicking a card runs Find to read (the MangaBaka page is
+in the preview); the card score is MangaBaka's rating (one scale for every card); by-title sends `type` only when the
+series' genres say Manhwa / Webtoon / Manhua / OEL / Manga.
 
 ## Open items
 
@@ -74,8 +105,9 @@ Remotes: `origin` = Tsuji-Hub/Suwayomi-WebUI (public fork), `upstream` = Suwayom
 - Ranking uses **Makimono's shipped constants** (RecommendationRanker.kt), not the brief #1 draft numbers.
 - `src/lib/graphql/generated/*` and `src/i18n/locales/*.po` are tool output: regenerate (`pnpm codegen:offline` or
   `pnpm gql:codegen`, then `oxfmt` them; `pnpm i18n:extract`), never hand-merge.
-- Features go on `feat/**` off `custom`; commits wait for the owner's server check; `--force-with-lease` only with an
-  explicit go. Never push `master`.
+- Features go on `feat/**` off `custom`, with a draft PR against `custom`; `custom` moves only by a fast-forward on
+  the owner's "ship" (CLAUDE.md, "Branches and shipping"); `--force-with-lease` only with an explicit go. Never push
+  `master`.
 
 ## Upstream touch list (35 files)
 
@@ -119,6 +151,32 @@ Remotes: `origin` = Tsuji-Hub/Suwayomi-WebUI (public fork), `upstream` = Suwayom
 Also changed: `package.json` (vitest + playwright-core devDependencies, `test:tsuji`, `test:tsuji:e2e`,
 `codegen:offline`), `pnpm-lock.yaml`. Added at the
 root: `gql_codegen.offline.ts`. Added: `docs/tsuji/**`, `.github/workflows/tsuji-release.yml`.
+
+## Traps (hit in past sessions)
+
+- **CI triggers**: only `custom` and `feat/**` pushes build. A `fix/**` branch builds nothing.
+- **Actions pauses itself**: GitHub disables Actions on the fork after a quiet spell, and a push then creates no
+  run. The owner re-enables it (Settings, Actions) and pushes again. A push with no run since 2026-11-02 points here.
+- **Repo renamed**: GitHub redirects Tsuji-Hub/Suwayomi-WebUI to LowkeyBiggy/Suwayomi-WebUI. Git push and pull work
+  with the old URL. A cloud session's `gh api` access is tied to the old name, so use `repos/Tsuji-Hub/...`. The
+  Actions run-detail path is blocked by the cloud proxy, but the runs list and releases list work.
+- **No branch deletes** from cloud sessions (proxy 403): never push throwaway branches.
+- **Lingui**: build after `pnpm i18n:extract`, or new strings render as message ids (`PQ_9vM`) and e2e text checks
+  fail.
+- **Production build has no MUI icon test ids**: select by role, aria-label, href or class in e2e scripts.
+- **Count checks across features**: e2e checks that count relay or AniList requests must ignore other features' calls
+  (`/mtl/`, `/similar/`, freshness searches). Several checks were loosened this way.
+- **Fixtures must match live data**: three CK-card fixes in a row (r3456, r3457, r3458) passed mocks and failed live.
+  Comick recommendation entries carry `md_titles`, so a card's `romaji` slot holds a Chinese alternative title. Build
+  fixtures from what Cowork reports, and make the new test fail on the old build first.
+- **Client timeouts and the relay**: an 8 s client timeout cut cold `/drops` requests (relay 499, then an extra
+  AniList call; D1 in r3452). Shared requests must not be cancelled by one caller's unmount.
+- **oxfmt on a folder** reformats files you did not touch: review `git status` and revert stray changes before
+  committing.
+- **The shell safety check** can refuse long heredocs it cannot parse. Write the script to a scratch file and run it.
+- **Cloud containers reset** and lose uncommitted work: commit and push early.
+- **MangaBaka's Cloudflare** answers 403 to a HeadlessChrome User-Agent in live browser tests. Mocked e2e runs are
+  unaffected.
 
 ## Commands
 
