@@ -157,7 +157,9 @@ root: `gql_codegen.offline.ts`. Added: `docs/tsuji/**`, `.github/workflows/tsuji
 - **CI triggers**: only `custom` and `feat/**` pushes build. A `fix/**` branch builds nothing.
 - **Actions pauses itself**: GitHub disables Actions on the fork after a quiet spell, and a push then creates no
   run. The owner re-enables it (Settings, Actions) and pushes again (last time: 2026-12-27). A head commit with
-  `[skip ci]` builds nothing either, so the push after re-enabling must carry a commit without it.
+  `[skip ci]` builds nothing either, so the push after re-enabling must carry a commit without it. On 2026-12-27 the
+  Settings switch was not enough: the fork's Actions tab also needed its one-time "I understand my workflows, go ahead
+  and enable them" button (the workflow API still said `active` while no run was created).
 - **Repo renamed**: GitHub redirects Tsuji-Hub/Suwayomi-WebUI to LowkeyBiggy/Suwayomi-WebUI. Git push and pull work
   with the old URL. A cloud session's `gh api` access is tied to the old name, so use `repos/Tsuji-Hub/...`. The
   Actions run-detail path is blocked by the cloud proxy, but the runs list and releases list work.
