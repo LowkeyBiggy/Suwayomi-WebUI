@@ -10,7 +10,7 @@ WebUI flavor. Current plan and last execution report: [PLAN.md](PLAN.md).
 | ------------------ | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `custom`           | `50901b95` (r3464, Latest) | Briefs #1-#21, MTL read-ahead, reader resume, translated drop notes, Comick unlinked entries, drop rate v6, library Play resume. Shipped 2026-11-02, accepted live 2026-11-03. |
 | `chore/docs-r3464` | `a5047ffe`                 | Docs only: r3464 shipped and accepted. Already the base of `feat/similar-v2`, so it ships with it.                                                                             |
-| `feat/similar-v2`  | `540fd68a` + docs          | **In progress:** Similar v2 (below). Pushed; no prerelease yet (CI did not run, see Traps).                                                                                    |
+| `feat/similar-v2`  | `540fd68a` + docs          | **In progress:** Similar v2 (below). Actions re-enabled 2026-12-27; this branch's next push builds the prerelease.                                                             |
 | `master`           | upstream                   | Untouched mirror of Suwayomi/Suwayomi-WebUI. Never push to it.                                                                                                                 |
 
 Server: Suwayomi-Server **v2.4.2366** (upgraded 2026-10-19 from v2.3.2243; r3401 verified on it 2026-10-20), flavor
@@ -42,8 +42,8 @@ and every live acceptance item 1-9 against the real service (Cowork's job, after
 
 Next steps:
 
-1. Get CI to run on `feat/similar-v2` (Actions looks paused: the owner re-enables it, then pushes again), report the
-   prerelease tag and sha256, open the draft PR against `custom`.
+1. Report the prerelease tag and sha256 from CI on `feat/similar-v2` (Actions was paused until 2026-12-27; the owner
+   re-enabled it), and keep the draft PR against `custom` current.
 2. Cowork deploys and runs acceptance 1-9; fix what fails; "ship" on the owner's word.
 
 Open questions for the owner (current behaviour in brackets): clicking a card runs Find to read (the MangaBaka page is
@@ -156,7 +156,8 @@ root: `gql_codegen.offline.ts`. Added: `docs/tsuji/**`, `.github/workflows/tsuji
 
 - **CI triggers**: only `custom` and `feat/**` pushes build. A `fix/**` branch builds nothing.
 - **Actions pauses itself**: GitHub disables Actions on the fork after a quiet spell, and a push then creates no
-  run. The owner re-enables it (Settings, Actions) and pushes again. A push with no run since 2026-11-02 points here.
+  run. The owner re-enables it (Settings, Actions) and pushes again (last time: 2026-12-27). A head commit with
+  `[skip ci]` builds nothing either, so the push after re-enabling must carry a commit without it.
 - **Repo renamed**: GitHub redirects Tsuji-Hub/Suwayomi-WebUI to LowkeyBiggy/Suwayomi-WebUI. Git push and pull work
   with the old URL. A cloud session's `gh api` access is tied to the old name, so use `repos/Tsuji-Hub/...`. The
   Actions run-detail path is blocked by the cloud proxy, but the runs list and releases list work.
