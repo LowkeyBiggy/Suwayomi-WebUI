@@ -37,13 +37,14 @@ import {
     useSimilarLayout,
 } from '@/features/tsuji/similar/SimilarSection.tsx';
 import type { SimilarChip } from '@/features/tsuji/similar/v2/similarApi.ts';
+import { CHIP_RAIL_SIZE, RAIL_SIZE, takeRail } from '@/features/tsuji/similar/v2/similarApi.ts';
 import { useSimilarService } from '@/features/tsuji/similar/v2/useSimilarService.ts';
 import { useServiceCards } from '@/features/tsuji/similar/v2/useServiceCards.ts';
 import { MangaBakaCredit } from '@/features/tsuji/similar/v2/MangaBakaCredit.tsx';
 
 const startYear = ({ startDate }: Pick<RecMedia, 'startDate'>) => startDate?.year ?? 0;
 
-/** "Best match" is the service's order; the other sorts work on the same list. */
+/** "Best match" is the service's order; the other sorts work on the same cards (the rail, not all 60 asked for). */
 const sortServiceCards = (cards: RecMedia[], sort: RecSort): RecMedia[] => {
     switch (sort) {
         case 'BEST':
@@ -124,10 +125,13 @@ const ServiceSimilarSection = ({
 
     const answer = state.status === 'ready' ? state.answer : null;
     const cards = useServiceCards(answer);
+    const railSize = state.status === 'ready' && state.chipId !== null ? CHIP_RAIL_SIZE : RAIL_SIZE;
     const shown = useMemo(
         () =>
-            libraryIndex ? sortServiceCards(cards.filter(isVisible(filters, libraryIndex, seen)), filters.sort) : [],
-        [cards, filters, libraryIndex, seen],
+            libraryIndex
+                ? sortServiceCards(takeRail(cards, isVisible(filters, libraryIndex, seen), railSize), filters.sort)
+                : [],
+        [cards, filters, libraryIndex, seen, railSize],
     );
     const tagOptions = useMemo(() => getTagOptions(cards, filters.showAdult), [cards, filters.showAdult]);
     const sortOptions = REC_SORTS.map((value) => ({ value, label: t(REC_SORT_LABELS[value]) }));

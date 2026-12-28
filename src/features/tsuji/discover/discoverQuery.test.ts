@@ -38,10 +38,13 @@ describe('buildDiscoverVariables', () => {
             }),
         ).toMatchObject({ statusIn: ['RELEASING'], minScore: 69, country: 'KR' }));
 
-    it('keeps Manhua (CN + TW) and multi-type filtering client-side', () => {
+    it('keeps Manhua (CN + TW), English original (none on AniList) and multi-type filtering client-side', () => {
         expect(
             buildDiscoverVariables(EMPTY_SELECTION, { ...DEFAULT_REC_FILTERS, types: ['MANHUA'] }),
         ).not.toHaveProperty('country');
+        expect(buildDiscoverVariables(EMPTY_SELECTION, { ...DEFAULT_REC_FILTERS, types: ['OEL'] })).not.toHaveProperty(
+            'country',
+        );
         expect(
             buildDiscoverVariables(EMPTY_SELECTION, { ...DEFAULT_REC_FILTERS, types: ['MANHWA', 'MANGA'] }),
         ).not.toHaveProperty('country');

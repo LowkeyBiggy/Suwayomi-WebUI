@@ -16,6 +16,7 @@ import { defaultPromiseErrorHandler } from '@/lib/DefaultPromiseErrorHandler.ts'
 import { TRACKER_ID, TSUJI_META_KEYS } from '@/features/tsuji/Tsuji.constants.ts';
 import type { TrackRecordRef } from '@/features/tsuji/recs/resolveAniListId.ts';
 import { resolveAniListId } from '@/features/tsuji/recs/resolveAniListId.ts';
+import { MatchedAniListIds } from '@/features/tsuji/recs/matchedAniListIds.ts';
 import type { SimilarData } from '@/features/tsuji/similar/SimilarService.ts';
 import { loadSimilar } from '@/features/tsuji/similar/SimilarService.ts';
 import { readTsujiMangaMeta, setTsujiMangaMeta } from '@/features/tsuji/services/TsujiMetadata.ts';
@@ -86,7 +87,10 @@ export const useSimilarRecs = (manga: SimilarManga) => {
                     { trackerId: TRACKER_ID.ANILIST, remoteId: anilistRemoteId },
                     { trackerId: TRACKER_ID.MAL, remoteId: malRemoteId },
                 ],
-                cachedId: readTsujiMangaMeta(currentManga, TSUJI_META_KEYS.anilistId),
+                // A match whose save failed still counts: no second lookup, no second save.
+                cachedId:
+                    readTsujiMangaMeta(currentManga, TSUJI_META_KEYS.anilistId) ??
+                    MatchedAniListIds.get(currentManga.id)?.toString(),
                 force,
                 signal,
             });
@@ -97,6 +101,7 @@ export const useSimilarRecs = (manga: SimilarManga) => {
             }
 
             if (resolved.shouldPersist) {
+                MatchedAniListIds.set(currentManga.id, resolved.id);
                 setTsujiMangaMeta(currentManga, TSUJI_META_KEYS.anilistId, String(resolved.id));
             }
 

@@ -4,13 +4,13 @@ Everything a new session needs to continue this fork. The fork adds a small set 
 the owner's Makimono Android fork) to Suwayomi-WebUI and is served by the owner's Suwayomi-Server as the **Custom**
 WebUI flavor. Current plan and last execution report: [PLAN.md](PLAN.md).
 
-## State (2026-12-27)
+## State (2026-12-28)
 
 | Branch             | Commit                     | What                                                                                                                                                                           |
 | ------------------ | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `custom`           | `50901b95` (r3464, Latest) | Briefs #1-#21, MTL read-ahead, reader resume, translated drop notes, Comick unlinked entries, drop rate v6, library Play resume. Shipped 2026-11-02, accepted live 2026-11-03. |
 | `chore/docs-r3464` | `a5047ffe`                 | Docs only: r3464 shipped and accepted. Already the base of `feat/similar-v2`, so it ships with it.                                                                             |
-| `feat/similar-v2`  | `540fd68a` + docs          | **In progress:** Similar v2 (below). Actions re-enabled 2026-12-27; this branch's next push builds the prerelease.                                                             |
+| `feat/similar-v2`  | r3473 `e2b20d98` + fixes   | **In progress:** Similar v2 (below). r3473 is live on the server since 2026-12-27 (not shipped); the fix build for its three live findings is on this branch.                  |
 | `master`           | upstream                   | Untouched mirror of Suwayomi/Suwayomi-WebUI. Never push to it.                                                                                                                 |
 
 Server: Suwayomi-Server **v2.4.2366** (upgraded 2026-10-19 from v2.3.2243; r3401 verified on it 2026-10-20), flavor
@@ -31,20 +31,22 @@ Brief and acceptance list: PLAN.md, "Similar v2". Similar asks the private Simil
 | 2. Cards in the service's order (AniList card path with id, MangaBaka card without)    | Done  |
 | 3. Hide rule (by id, else by normalized title)                                         | Done  |
 | 4. Reason line + "readers" mark                                                        | Done  |
-| 5. Theme chips (`chip=&n=48`, rail-only loading)                                       | Done  |
+| 5. Theme chips (`chip=`, 48 cards, rail-only loading)                                  | Done  |
+| 9. r3473 live findings: id-save retry loop, refill after filters, English original     | Done  |
 | 6. Fallback recall (one aliased page per tag) + `oel` in MangaBaka searches            | Done  |
 | 7. "Data: MangaBaka" in Similar's header + attribution on About                        | Done  |
 | 8. No new address (relay base reused)                                                  | Done  |
 
-Verified: `pnpm test:tsuji` (463), all 17 e2e scripts in Chromium (`similar-v2.e2e.mjs` covers acceptance 3, 5, 6, 7,
-8, 9 against a fake service). **Not verified:** Firefox (not installed in the cloud container), the prerelease build,
-and every live acceptance item 1-9 against the real service (Cowork's job, after a prerelease exists).
+Verified: `pnpm test:tsuji` (466), all 18 e2e scripts in Chromium (`similar-v2.e2e.mjs` covers acceptance 3, 5, 6, 7,
+8, 9 against a fake service; `similar-v2-fixes.e2e.mjs` the three r3473 findings). Live (Cowork, r3473, 2026-12-27):
+acceptance 1, 2a, 5, 6, 8, 9 pass; 2b, 3, 4, 7 partial on the owner's saved filters, which gave the three findings.
+**Not verified:** Firefox locally (CI runs it), and the fix build against the real service: that the service takes
+`n=60` on every call, and acceptance 2, 3, 4, 7 again (PLAN.md, "Fix build after the r3473 live check").
 
 Next steps:
 
-1. Report the prerelease tag and sha256 from CI on `feat/similar-v2` (Actions was paused until 2026-12-27; the owner
-   re-enabled it), and keep the draft PR against `custom` current.
-2. Cowork deploys and runs acceptance 1-9; fix what fails; "ship" on the owner's word.
+1. Report the fix build's prerelease tag and sha256 from CI on `feat/similar-v2`.
+2. Cowork redeploys and reruns acceptance 2, 3, 4 and 7; "ship" on the owner's word.
 
 Open questions for the owner (current behaviour in brackets): clicking a card runs Find to read (the MangaBaka page is
 in the preview); the card score is MangaBaka's rating (one scale for every card); by-title sends `type` only when the
@@ -162,8 +164,8 @@ root: `gql_codegen.offline.ts`. Added: `docs/tsuji/**`, `.github/workflows/tsuji
   Settings switch was not enough: the fork's Actions tab also needed its one-time "I understand my workflows, go ahead
   and enable them" button (the workflow API still said `active` while no run was created).
 - **Repo renamed**: GitHub redirects Tsuji-Hub/Suwayomi-WebUI to LowkeyBiggy/Suwayomi-WebUI. Git push and pull work
-  with the old URL. A cloud session's `gh api` access is tied to the old name, so use `repos/Tsuji-Hub/...`. The
-  Actions run-detail path is blocked by the cloud proxy, but the runs list and releases list work.
+  with the old URL. A cloud session's `gh api` access is tied to one of the two names: try `repos/LowkeyBiggy/...`
+  first (project threads, 2026-12-28), then `repos/Tsuji-Hub/...` (older cloud sessions) when it answers 403.
 - **No branch deletes** from cloud sessions (proxy 403): never push throwaway branches.
 - **Lingui**: build after `pnpm i18n:extract`, or new strings render as message ids (`PQ_9vM`) and e2e text checks
   fail.
@@ -182,6 +184,11 @@ root: `gql_codegen.offline.ts`. Added: `docs/tsuji/**`, `.github/workflows/tsuji
   ported (touch list). The similar-v2 e2e still reaches About through the menu.
 - **The shell safety check** can refuse long heredocs it cannot parse. Write the script to a scratch file and run it.
 - **Cloud containers reset** and lose uncommitted work: commit and push early.
+- **Meta writes are optimistic**: upstream's metadata updater shows the new value at once and takes it back when the
+  write fails. Anything keyed on a value the page itself just saved flips twice. r3473 looped Similar this way
+  (`tsuji_anilistId`); keep such a value in memory too (`recs/matchedAniListIds.ts`).
+- **MangaBaka ids in fixtures**: the Similar answer is de-duplicated by `baka`, so two fixture items with one id drop
+  a card without an error.
 - **MangaBaka's Cloudflare** answers 403 to a HeadlessChrome User-Agent in live browser tests. Mocked e2e runs are
   unaffected.
 

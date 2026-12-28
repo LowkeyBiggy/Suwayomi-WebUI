@@ -29,7 +29,8 @@ export const toServiceCard = (item: SimilarItem, details: RecMedia | null | unde
 
 /**
  * The answer's cards in the service's order. The AniList ones get AniList's details (status, list state, tags) from
- * one batched `id_in` request per answer, kept for the tab; the cards show at once and fill in when it lands.
+ * batched `id_in` requests (50 ids each, so two at most per answer), kept for the tab; the cards show at once and fill
+ * in when they land.
  */
 export const useServiceCards = (answer: SimilarAnswer | null): RecMedia[] => {
     const ids = useMemo(

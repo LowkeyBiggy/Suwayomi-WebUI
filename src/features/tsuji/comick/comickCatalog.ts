@@ -37,7 +37,8 @@ const COMICK_BY_STATUS = Object.fromEntries(
     Object.entries(STATUS_BY_COMICK).map(([code, status]) => [status, Number(code)]),
 ) as Partial<Record<RecMediaStatus, number>>;
 
-const COUNTRY_BY_TYPE: Record<ComicType, string> = { MANHWA: 'kr', MANHUA: 'cn', MANGA: 'jp' };
+/** Comick's countries; an English original (`OEL`) has none, so that type stays a client filter. */
+const COUNTRY_BY_TYPE: Partial<Record<ComicType, string>> = { MANHWA: 'kr', MANHUA: 'cn', MANGA: 'jp' };
 
 const ADULT_RATINGS = new Set(['erotica', 'pornographic']);
 /** How close an alternative title must be to the slug to be the name the slug spells. */
@@ -95,7 +96,7 @@ export const buildComickSearch = ({
     const params = new URLSearchParams();
     params.set('sort', COMICK_SORTS[sort] ?? 'follow');
     (types.length ? types : (Object.keys(COUNTRY_BY_TYPE) as ComicType[]))
-        .map((type) => COUNTRY_BY_TYPE[type])
+        .flatMap((type) => COUNTRY_BY_TYPE[type] ?? [])
         .sort()
         .forEach((country) => params.append('country', country));
     // One status server side; several stay a client filter.

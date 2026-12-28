@@ -17,7 +17,8 @@ export type RecTag = {
 
 export type RecMediaStatus = 'FINISHED' | 'RELEASING' | 'NOT_YET_RELEASED' | 'CANCELLED' | 'HIATUS';
 
-export type ComicType = 'MANHWA' | 'MANGA' | 'MANHUA';
+/** `OEL`: an English original (MangaBaka's `oel`); AniList has none. */
+export type ComicType = 'MANHWA' | 'MANGA' | 'MANHUA' | 'OEL';
 
 /** AniList Media, as selected by MEDIA_FIELDS (aniListQueries.ts). */
 export type RecMedia = {

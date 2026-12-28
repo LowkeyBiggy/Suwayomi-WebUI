@@ -210,6 +210,17 @@ describe('MangaBaka search', () => {
             }),
         );
         expect(params.getAll('type')).toEqual(['manga', 'manhua', 'manhwa', 'oel']);
+        const english = buildBakaSearch({
+            tagIds: [3081],
+            excludeIds: [],
+            types: ['OEL', 'MANHWA'],
+            sort: 'SCORE',
+            minScore: 0,
+            showAdult: false,
+            page: 1,
+            limit: 50,
+        });
+        expect(new URLSearchParams(english).getAll('type')).toEqual(['manhwa', 'oel']);
         expect(params.getAll('content_rating')).toEqual(['safe', 'suggestive', 'erotica', 'pornographic']);
         expect(params.get('sort_by')).toBe('score_desc');
         expect(params.get('rating_lower')).toBe('70');

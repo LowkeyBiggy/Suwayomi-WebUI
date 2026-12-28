@@ -27,6 +27,7 @@ export const COMIC_TYPE_LABELS: Record<ComicType, MessageDescriptor> = {
     MANHWA: msg`Manhwa`,
     MANGA: msg`Manga`,
     MANHUA: msg`Manhua`,
+    OEL: msg`English original`,
 };
 
 export const REC_SORT_LABELS: Record<RecSort, MessageDescriptor> = {

@@ -52,9 +52,11 @@ export type SimilarSeed = { anilistId: number } | { title: string; type: Similar
 
 /** Theme chips shown above the rail. */
 export const MAX_CHIPS = 8;
-/** Cards asked for: a rail, and a rail narrowed to one theme. */
+/** Cards shown: a rail, and a rail narrowed to one theme. */
 export const RAIL_SIZE = 24;
 export const CHIP_RAIL_SIZE = 48;
+/** Cards asked for on every call (the most the service gives): the rail refills from them past the hidden ones. */
+export const SERVICE_ITEMS = 60;
 
 /** Licence credit, shown on the About page (MangaBaka's data is CC BY-NC-SA 4.0). */
 export const MANGABAKA_ATTRIBUTION =
@@ -92,7 +94,7 @@ export const buildSimilarPath = (seed: SimilarSeed, chipId: number | null): stri
             params.set('type', seed.type);
         }
     }
-    params.set('n', String(chipId !== null ? CHIP_RAIL_SIZE : RAIL_SIZE));
+    params.set('n', String(SERVICE_ITEMS));
     if (chipId !== null) {
         params.set('chip', String(chipId));
     }
@@ -156,6 +158,13 @@ export const parseSimilarAnswer = (json: unknown): SimilarAnswer | null => {
         attributionUrl: toText(json.attribution_url),
     };
 };
+
+/**
+ * The rail: the first `size` cards the reader's filters leave, in the service's order. Hidden cards (library, the
+ * reader's list, type, minimum chapters) make room for the next ones instead of leaving the rail short.
+ */
+export const takeRail = <Card>(cards: Card[], isVisible: (card: Card) => boolean, size: number): Card[] =>
+    cards.filter(isVisible).slice(0, size);
 
 /** The series' type for a title lookup, from its genres when they say it (Suwayomi has no type field). */
 export const getSeedType = (genres: readonly string[] | null | undefined): SimilarSeedType | null => {

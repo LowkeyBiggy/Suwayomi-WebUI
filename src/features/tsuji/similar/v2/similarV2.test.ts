@@ -7,14 +7,25 @@
  */
 
 import { describe, expect, it, vi } from 'vitest';
-import type { RecMedia } from '@/features/tsuji/recs/Recs.types.ts';
+import type { ComicType, RecMedia } from '@/features/tsuji/recs/Recs.types.ts';
 
 vi.mock('@/features/tsuji/services/TsujiCache.ts', () => ({
     TsujiCache: { get: () => null, set: () => {}, remove: () => {} },
 }));
 
-const { buildSimilarPath, getSeedType, parseSimilarAnswer, toBakaSeries } =
-    await import('@/features/tsuji/similar/v2/similarApi.ts');
+const {
+    buildSimilarPath,
+    CHIP_RAIL_SIZE,
+    getSeedType,
+    parseSimilarAnswer,
+    RAIL_SIZE,
+    SERVICE_ITEMS,
+    takeRail,
+    toBakaSeries,
+} = await import('@/features/tsuji/similar/v2/similarApi.ts');
+const { getComicType } = await import('@/features/tsuji/recs/media.ts');
+const { DEFAULT_REC_FILTERS, EMPTY_LIBRARY_INDEX, passesFilters } = await import('@/features/tsuji/recs/filters.ts');
+const { MatchedAniListIds } = await import('@/features/tsuji/recs/matchedAniListIds.ts');
 const { toServiceCard } = await import('@/features/tsuji/similar/v2/useServiceCards.ts');
 const { mergeTagRecall } = await import('@/features/tsuji/recs/tagRecall.ts');
 const { buildHydrateQuery } = await import('@/features/tsuji/recs/aniListQueries.ts');
@@ -104,13 +115,26 @@ describe('Similar service answers (Similar v2)', () => {
         expect(parseSimilarAnswer({ error: 'no_match' })).toBeNull();
     });
 
-    it('calls: by AniList id, else by title (and type when known); a chip asks for 48', () => {
-        expect(buildSimilarPath({ anilistId: 143956 }, null)).toBe('/similar/v1/by-anilist/143956?n=24');
-        expect(buildSimilarPath({ anilistId: 143956 }, 311)).toBe('/similar/v1/by-anilist/143956?n=48&chip=311');
+    it('calls: by AniList id, else by title (and type when known), a chip for one theme; always the most (n=60)', () => {
+        expect(buildSimilarPath({ anilistId: 143956 }, null)).toBe('/similar/v1/by-anilist/143956?n=60');
+        expect(buildSimilarPath({ anilistId: 143956 }, 311)).toBe('/similar/v1/by-anilist/143956?n=60&chip=311');
         expect(buildSimilarPath({ title: 'Hand Jumper', type: 'oel' }, null)).toBe(
-            '/similar/v1/by-title?q=Hand+Jumper&type=oel&n=24',
+            '/similar/v1/by-title?q=Hand+Jumper&type=oel&n=60',
         );
-        expect(buildSimilarPath({ title: 'A & B', type: null }, null)).toBe('/similar/v1/by-title?q=A+%26+B&n=24');
+        expect(buildSimilarPath({ title: 'A & B', type: null }, null)).toBe('/similar/v1/by-title?q=A+%26+B&n=60');
+    });
+
+    it('the rail refills past hidden cards: the first 24 the filters leave, in order; fewer when the answer runs out', () => {
+        // Shadow System on the owner's filters (r3473): 10 of the first 24 hidden left 14 cards and no refill.
+        const cards = Array.from({ length: SERVICE_ITEMS }, (_, index) => index);
+        const isHidden = (card: number) => card < RAIL_SIZE && card % 5 < 2;
+        const rail = takeRail(cards, (card) => !isHidden(card), RAIL_SIZE);
+        expect(cards.slice(0, RAIL_SIZE).filter(isHidden)).toHaveLength(10);
+        expect(rail).toHaveLength(RAIL_SIZE);
+        expect(rail).toEqual(cards.filter((card) => !isHidden(card)).slice(0, RAIL_SIZE));
+        expect(rail.at(-1)).toBe(33);
+        expect(takeRail(cards.slice(0, 30), (card) => card % 3 === 0, RAIL_SIZE)).toHaveLength(10);
+        expect(takeRail(cards, () => true, CHIP_RAIL_SIZE)).toHaveLength(CHIP_RAIL_SIZE);
     });
 
     it('the seed type from the genres when they say it', () => {
@@ -149,6 +173,29 @@ describe('Similar service answers (Similar v2)', () => {
             reason: { why: ['Time Manipulation'], readers: false },
         });
         expect(toBakaSeries({ ...handJumper, contentRating: 'erotica' }).isAdult).toBe(true);
+    });
+
+    it('an English original (oel) has a type: hidden by Manhwa + Manhua alone, shown once English original is on', () => {
+        const [legendary, handJumper] = parseSimilarAnswer(ETERNAL_CLUB)!.items;
+        const card = toServiceCard(handJumper, null);
+        const passes = (media: RecMedia, types: ComicType[]) =>
+            passesFilters(media, { ...DEFAULT_REC_FILTERS, types }, EMPTY_LIBRARY_INDEX);
+        expect(getComicType(card.countryOfOrigin)).toBe('OEL');
+        expect(passes(card, [])).toBe(true);
+        expect(passes(card, ['MANHWA', 'MANHUA'])).toBe(false);
+        expect(passes(card, ['MANHWA', 'MANHUA', 'OEL'])).toBe(true);
+        expect(passes(toServiceCard(legendary, null), ['OEL'])).toBe(false);
+    });
+});
+
+describe('AniList ids matched this session (the id save may fail)', () => {
+    it('keeps the match per manga', () => {
+        MatchedAniListIds.reset();
+        expect(MatchedAniListIds.get(50)).toBeNull();
+        MatchedAniListIds.set(50, 205175);
+        MatchedAniListIds.set(51, 7);
+        expect(MatchedAniListIds.get(50)).toBe(205175);
+        expect(MatchedAniListIds.get(51)).toBe(7);
     });
 });
 

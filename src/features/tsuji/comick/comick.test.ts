@@ -7,6 +7,7 @@
  */
 
 import { describe, expect, it, vi } from 'vitest';
+import type { ComicType } from '@/features/tsuji/recs/Recs.types.ts';
 vi.mock('@/features/tsuji/services/TsujiCache.ts', () => ({
     TsujiCache: { get: () => null, set: () => {}, remove: () => {} },
 }));
@@ -171,6 +172,13 @@ describe('Comick cards', () => {
         expect(popular.getAll('country')).toEqual(['cn', 'jp', 'kr']);
         expect(popular.get('status')).toBeNull();
         expect(popular.get('minimum')).toBeNull();
+        // English original has no Comick country: it adds none (a client filter).
+        const withEnglish = (types: ComicType[]) =>
+            new URLSearchParams(
+                buildComickSearch({ sort: 'POPULARITY', types, statuses: [], minChapters: 0, page: 1, limit: 100 }),
+            ).getAll('country');
+        expect(withEnglish(['MANHWA', 'OEL'])).toEqual(['kr']);
+        expect(withEnglish(['OEL'])).toEqual([]);
         expect(
             new URLSearchParams(
                 buildComickSearch({ sort: 'SCORE', types: [], statuses: [], minChapters: 0, page: 1, limit: 1 }),

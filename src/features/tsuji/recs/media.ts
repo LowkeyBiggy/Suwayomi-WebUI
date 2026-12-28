@@ -30,6 +30,9 @@ export const getAllTitles = (media: Pick<RecMedia, 'title'>): (string | null)[] 
     media.title?.userPreferred ?? null,
 ];
 
+/** MangaBaka's `oel` (an English original) has no country: this code stands for it on a card. */
+export const OEL_COUNTRY = 'US';
+
 export const getComicType = (countryOfOrigin: string | null | undefined): ComicType | null => {
     switch (countryOfOrigin) {
         case 'KR':
@@ -39,6 +42,8 @@ export const getComicType = (countryOfOrigin: string | null | undefined): ComicT
         case 'CN':
         case 'TW':
             return 'MANHUA';
+        case OEL_COUNTRY:
+            return 'OEL';
         default:
             return null;
     }

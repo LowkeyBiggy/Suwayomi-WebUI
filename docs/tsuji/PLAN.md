@@ -16,7 +16,7 @@ Working plan for the current feature and the report of its last run. State, rule
 
 # Similar v2 (branch `feat/similar-v2`)
 
-**Built** (2026-12-27). Off `custom` (r3464). Not shipped.
+**Built** (2026-12-27), fix build after the r3473 live check (2026-12-28, below). Off `custom` (r3464). Not shipped.
 
 **Why** (Cowork, 22 seeds, first 12 cards): today 66 % on theme, the Similar service 91.3 % (15 better, 7 equal, 0
 worse). AniList `tag_in` must match every tag (three at once: only the seed for 9 of 22 seeds), everything was keyed
@@ -24,7 +24,8 @@ to AniList ids (Hand Jumper, MangaBaka 128, `oel`, could never show), `buildBaka
 miss themes MangaBaka has.
 
 **The service** (Cowork-run, LAN only) on the relay base the drop map uses (`tsuji_commentsRelay`, else this host on
-4568), `/similar/v1/by-anilist/{id}?n=24` or `/similar/v1/by-title?q=&type=&n=24`, `&chip={id}&n=48` for a theme.
+4568), `/similar/v1/by-anilist/{id}?n=60` or `/similar/v1/by-title?q=&type=&n=60`, `&chip={id}` for a theme (r3473
+asked `n=24` and `n=48`; see the fix build).
 
 1. **Service first** (`similar/v2/`): `SimilarSection` (now `v2/SimilarV2Section.tsx`) asks it by AniList id
    (`tsuji_anilistId` or the AniList track record, no AniList call), else by title with the type from the genres
@@ -38,7 +39,7 @@ miss themes MangaBaka has.
 3. **Hide rule** unchanged (`passesFilters`): AniList / MAL id, else the normalized title against the library.
 4. **Reason line** under the title: `why` joined with " · ", a small "readers" mark when `via` has `readers`; nothing
    for an empty `why`.
-5. **Theme chips** (up to 8) above the rail: a tap asks `chip={id}&n=48` (the rail shows its skeleton), active until
+5. **Theme chips** (up to 8) above the rail: a tap asks `chip={id}` (the rail shows its skeleton, 48 cards), active until
    tapped again (back to the cached rail); a failed chip call goes back to the whole rail.
 6. **Fallback recall**: one aliased `Page` per seed tag (top 4 content tags by rank, `tag: $t`, `minimumTagRank: 60`,
    `POPULARITY_DESC`, 25 each) in the hydrate request, merged and ordered by the summed seed-tag rank
@@ -49,7 +50,7 @@ miss themes MangaBaka has.
 
 **Tests**: unit (`similarV2.test.ts`: the answer, paths, seed type, cards and reasons, per-tag recall merge and query;
 `tags.test.ts`: `oel`). `similar-v2.e2e.mjs`: the service's order with library titles hidden by id and by title,
-reason line and readers mark, one service call and no AniList recommendation calls, a chip (n=48) with Hand Jumper
+reason line and readers mark, one service call and no AniList recommendation calls, a chip with Hand Jumper
 opening its MangaBaka page and back from the cache, by-title with the type, the service 503 falling back silently with
 4 recall pages and 24 tag candidates, "Data: MangaBaka" on both and on About.
 
@@ -65,6 +66,47 @@ opening its MangaBaka page and back from the cache, by-title with the type, the 
    in tag recall returns 15+ tag candidates. Start it again.
 8. Network: one service call per rail (two with a chip), no AniList recommendation calls when the service answered.
 9. "Data: MangaBaka" on the Similar view and the About page.
+
+## Fix build after the r3473 live check (2026-12-28)
+
+Cowork's live run of r3473 on the owner's saved filters (hide library, hide AniList list, Manhwa + Manhua, 50+
+chapters): 5 of 9 pass, 4 partial, three findings. All three are fixed on `feat/similar-v2`.
+
+1. **Retry loop when the id save fails.** A series without an AniList id is asked by title; when the service has no
+   answer, the old pipeline matches the title on AniList and saves the id to `tsuji_anilistId`. Upstream writes manga
+   meta optimistically and rolls it back when the write fails, and the service's seed was read from that meta: the seed
+   went by title, by id, back to by title, each turn remounting the old pipeline (a new AniList search, a new save).
+   On r3473's build the new e2e shows 7 by-title calls and 6 searches in 12 s, on placeholders. Fix: the match is
+   kept for the tab (`recs/matchedAniListIds.ts`) and both the service's seed and the old pipeline read it, so nothing
+   depends on the save landing: one call by title, one by the matched id, one search, one save attempt per page load
+   (the save is tried again on the next load). `useSimilarService` also never repeats a lookup that got no answer
+   while the page stays open.
+2. **Refill after filtering.** Every call asks `n=60` (the service's most) and the rail is the first 24 cards the
+   filters leave (48 for a theme), in the service's order; the other sorts work on those cards. Still one service
+   call per rail. Fewer cards show only when the 60 run out. AniList details for 60 cards are two `id_in` requests
+   (50 ids each, sent together); a failed second one only leaves its cards without details.
+3. **English original in the Type filter.** `ComicType` has `OEL` ("English original", MangaBaka's `oel`): a chip in
+   the shared filter panel (Similar, Discover, For You), a type line on the card, `type=oel` in MangaBaka searches.
+   AniList has no English originals and Comick no country for them, so for those two it is a client filter only.
+   The owner's saved Manhwa + Manhua still hides Hand Jumper until English original is ticked.
+
+**Tests**: unit (rail refill, `n=60` paths, the `OEL` type through filters, MangaBaka, Comick and Discover queries, the
+match store). `similar-v2-fixes.e2e.mjs`: a rail with 13 of the first 24 hidden still shows 24 in order from one
+`n=60` call and two details requests; the English original chip brings Hand Jumper back and is saved; a theme shows 48
+and a 5-card theme shows 5 with no further calls; the id save refused by the server, and blocked before it, each end
+with one call by title, one by id, one search and one save, the rail (or the old pipeline's cards) on screen; a save
+that works stores the id. On r3473's build 8 of its 13 checks fail.
+
+**Live rechecks for Cowork** (acceptance 2, 3, 4, 7 plus the findings):
+
+- The service accepts `n=60` on `by-anilist`, `by-title` and with `chip=` (coded from Cowork's note that `n` goes up
+  to 60; not reachable from the cloud). If a call with `n=60` is refused, Similar falls back to the old pipeline
+  silently, so check `data-similar-source="service"` on the section or the network tab.
+- Shadow System (205175) and The Game That I Came From (133070) on the owner's filters: 24 cards, 10+ on theme in
+  the first 12.
+- Eternal Club (143956), "Time Manipulation": Hand Jumper shows once English original is ticked in Type.
+- A series without a saved AniList id with writes blocked: no repeating requests, a rail on screen.
+- Network: the theme call is now `n=60&chip=`, and a rail makes two AniList details requests.
 
 # Fix: library Play button ignores the twin-aware resume (branch `feat/library-play-resume`)
 

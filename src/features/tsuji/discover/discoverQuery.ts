@@ -7,6 +7,7 @@
  */
 
 import type { RecFilters, TagFilterState } from '@/features/tsuji/recs/filters.ts';
+import type { ComicType } from '@/features/tsuji/recs/Recs.types.ts';
 import type { BakaSelection } from '@/features/tsuji/tags/baka.ts';
 import { getAniListNames } from '@/features/tsuji/tags/baka.ts';
 
@@ -55,7 +56,8 @@ export const hasSelection = ({ genres, tags, baka }: DiscoverSelection): boolean
 export const getIncludedTags = ({ tags, baka }: DiscoverSelection): string[] =>
     [...new Set([...namesWithState(tags, 'include'), ...getAniListNames(baka, 'include').tags])].sort();
 
-const COUNTRY_BY_TYPE = { MANHWA: 'KR', MANGA: 'JP' } as const;
+/** One AniList country per type; Manhua is two (CN + TW) and AniList has no English originals. */
+const COUNTRY_BY_TYPE: Partial<Record<ComicType, string>> = { MANHWA: 'KR', MANGA: 'JP' };
 
 const nonEmpty = <T>(list: T[]): T[] | undefined => (list.length ? list : undefined);
 
@@ -71,7 +73,7 @@ const withMerged = (names: string[], merged: string[]) => [...new Set([...names,
  */
 export const buildDiscoverVariables = (selection: DiscoverSelection, filters: RecFilters): DiscoverVariables => {
     const [onlyType] = filters.types;
-    const country = filters.types.length === 1 && onlyType !== 'MANHUA' ? COUNTRY_BY_TYPE[onlyType] : undefined;
+    const country = filters.types.length === 1 ? COUNTRY_BY_TYPE[onlyType] : undefined;
 
     // Merged chips (AniList + MangaBaka names) search AniList by their AniList name.
     const included = getAniListNames(selection.baka, 'include');

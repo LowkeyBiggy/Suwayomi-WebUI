@@ -9,6 +9,7 @@
 import type { ComicType, RecMedia } from '@/features/tsuji/recs/Recs.types.ts';
 import type { TagFilterState } from '@/features/tsuji/recs/filters.ts';
 import type { FitChips } from '@/features/tsuji/recs/bestMatch.ts';
+import { OEL_COUNTRY } from '@/features/tsuji/recs/media.ts';
 
 /*
  * MangaBaka (brief #9): the tag search engine for chips AniList doesn't have ("System"). Its series carry their
@@ -309,8 +310,8 @@ export const parseBakaSearch = (json: unknown, limit: number): { series: BakaSer
     return { series, hasNextPage: hasNext };
 };
 
-const BAKA_TYPES: Record<ComicType, string> = { MANHWA: 'manhwa', MANHUA: 'manhua', MANGA: 'manga' };
-const COUNTRY_BY_BAKA_TYPE: Record<string, string> = { manhwa: 'KR', manhua: 'CN', manga: 'JP' };
+const BAKA_TYPES: Record<ComicType, string> = { MANHWA: 'manhwa', MANHUA: 'manhua', MANGA: 'manga', OEL: 'oel' };
+const COUNTRY_BY_BAKA_TYPE: Record<string, string> = { manhwa: 'KR', manhua: 'CN', manga: 'JP', oel: OEL_COUNTRY };
 
 export type BakaSort = 'popularity_asc' | 'score_desc' | 'published_year_desc';
 
@@ -403,7 +404,8 @@ export const buildBakaSearch = ({
     }
     [...new Set(excludeIds)].sort((a, b) => a - b).forEach((id) => params.append('tag_not', String(id)));
     // No type filter: every comic type, English originals (`oel`) too (Similar v2: Hand Jumper was never found).
-    (types.length ? types.map((type) => BAKA_TYPES[type]) : [...Object.values(BAKA_TYPES), 'oel'])
+    (types.length ? types : (Object.keys(BAKA_TYPES) as ComicType[]))
+        .map((type) => BAKA_TYPES[type])
         .sort()
         .forEach((type) => params.append('type', type));
     (showAdult ? ALL_RATINGS : SAFE_RATINGS).forEach((rating) => params.append('content_rating', rating));

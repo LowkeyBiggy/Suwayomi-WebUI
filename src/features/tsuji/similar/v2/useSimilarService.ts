@@ -14,6 +14,7 @@ import { TSUJI_META_KEYS } from '@/features/tsuji/Tsuji.constants.ts';
 import { useTsujiGlobalMeta } from '@/features/tsuji/services/TsujiMetadata.ts';
 import { resolveRelayUrl } from '@/features/tsuji/comments/relayUrl.ts';
 import { getMangaAniListId } from '@/features/tsuji/drops/drops.ts';
+import { useMatchedAniListId } from '@/features/tsuji/recs/matchedAniListIds.ts';
 import type { SimilarManga } from '@/features/tsuji/similar/useSimilarRecs.ts';
 import type { SimilarAnswer, SimilarSeed } from '@/features/tsuji/similar/v2/similarApi.ts';
 import { buildSimilarPath, getSeedType } from '@/features/tsuji/similar/v2/similarApi.ts';
@@ -29,15 +30,18 @@ export type SimilarServiceState =
     | { status: 'ready'; answer: SimilarAnswer; chipId: number | null; isChipLoading: boolean };
 
 /**
- * The series' Similar from the service: by AniList id (`tsuji_anilistId` or the AniList track record) when it has
- * one, else by title (and its type when the genres say it). A theme chip asks again for that theme only; tapping it
- * again goes back. A failed chip call keeps the rail as it was.
+ * The series' Similar from the service: by AniList id (`tsuji_anilistId`, the AniList track record, or the id the old
+ * pipeline matched by title this session) when it has one, else by title (and its type when the genres say it). A
+ * lookup that got no answer is not asked again while the page stays open. A theme chip asks again for that theme
+ * only; tapping it again goes back. A failed chip call keeps the rail as it was.
  */
 export const useSimilarService = (manga: SimilarManga) => {
     const relay = resolveRelayUrl(useTsujiGlobalMeta()[TSUJI_META_KEYS.commentsRelay]);
     const trackRecords = requestManager.useGetManga<GetMangaTrackRecordsQuery>(GET_MANGA_TRACK_RECORDS, manga.id);
     const isSettled = !!trackRecords.data || !!trackRecords.error;
-    const anilistId = getMangaAniListId({ meta: manga.meta, trackRecords: trackRecords.data?.manga.trackRecords });
+    const matchedId = useMatchedAniListId(manga.id);
+    const anilistId =
+        getMangaAniListId({ meta: manga.meta, trackRecords: trackRecords.data?.manga.trackRecords }) ?? matchedId;
     const genres = (manga as { genre?: string[] | null }).genre;
     const seed = useMemo<SimilarSeed | null>(() => {
         if (!isSettled) {
@@ -54,6 +58,8 @@ export const useSimilarService = (manga: SimilarManga) => {
     const [chip, setChip] = useState<{ key: string; chipId: number; answer: SimilarAnswer | null } | null>(null);
     const [reloadCount, setReloadCount] = useState(0);
     const shouldForceRef = useRef(false);
+    // Each lookup falls back once: whatever moves the seed back and forth, a failed one costs no second request.
+    const failedLookupsRef = useRef(new Set<string>());
 
     useEffect(() => {
         if (!seed) {
@@ -62,9 +68,17 @@ export const useSimilarService = (manga: SimilarManga) => {
         const controller = new AbortController();
         const force = shouldForceRef.current;
         shouldForceRef.current = false;
-        setBase({ key: seedKey, state: { status: 'loading' } });
+        const lookup = `${relay}\n${seedKey}`;
         setChip(null);
+        if (!force && failedLookupsRef.current.has(lookup)) {
+            setBase({ key: seedKey, state: { status: 'failed' } });
+            return undefined;
+        }
+        setBase({ key: seedKey, state: { status: 'loading' } });
         fetchSimilar(relay, buildSimilarPath(seed, null), force).then((answer) => {
+            if (!answer) {
+                failedLookupsRef.current.add(lookup);
+            }
             if (controller.signal.aborted) {
                 return;
             }

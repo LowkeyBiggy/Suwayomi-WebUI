@@ -20,6 +20,7 @@ import {
     sortRecs,
 } from '@/features/tsuji/recs/filters.ts';
 import type { ScoredCandidate } from '@/features/tsuji/recs/rank.ts';
+import { OEL_COUNTRY } from '@/features/tsuji/recs/media.ts';
 
 const media = (overrides: Partial<RecMedia> = {}): RecMedia => ({
     id: 1,
@@ -135,6 +136,8 @@ describe('passesFilters', () => {
     it('filters by type from countryOfOrigin', () => {
         expect(passes(media({ countryOfOrigin: 'TW' }), { types: ['MANHUA'] })).toBe(true);
         expect(passes(media({ countryOfOrigin: 'JP' }), { types: ['MANHWA'] })).toBe(false);
+        expect(passes(media({ countryOfOrigin: OEL_COUNTRY }), { types: ['MANHWA', 'MANHUA'] })).toBe(false);
+        expect(passes(media({ countryOfOrigin: OEL_COUNTRY }), { types: ['MANHWA', 'OEL'] })).toBe(true);
     });
 
     it('filters by status', () =>
@@ -240,7 +243,7 @@ describe('parseRecFilters / countActiveFilters', () => {
                 JSON.stringify({
                     minScore: 70,
                     minChapters: 33,
-                    types: ['MANHWA', 'NOPE'],
+                    types: ['MANHWA', 'NOPE', 'OEL'],
                     tags: { Revenge: 'include', X: 'maybe' },
                     sort: 'NEWEST',
                 }),
@@ -248,7 +251,7 @@ describe('parseRecFilters / countActiveFilters', () => {
         ).toEqual({
             ...DEFAULT_REC_FILTERS,
             minScore: 70,
-            types: ['MANHWA'],
+            types: ['MANHWA', 'OEL'],
             tags: { Revenge: 'include' },
             sort: 'NEWEST',
         }));

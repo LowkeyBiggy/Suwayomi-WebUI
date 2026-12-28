@@ -39,7 +39,7 @@ export type RecFilters = {
     hiddenGems: boolean;
 };
 
-export const COMIC_TYPES: ComicType[] = ['MANHWA', 'MANGA', 'MANHUA'];
+export const COMIC_TYPES: ComicType[] = ['MANHWA', 'MANGA', 'MANHUA', 'OEL'];
 export const REC_STATUSES: RecMediaStatus[] = ['RELEASING', 'FINISHED', 'HIATUS', 'CANCELLED', 'NOT_YET_RELEASED'];
 export const MIN_CHAPTER_OPTIONS = [0, 20, 50, 100];
 export const MIN_SCORE_OPTIONS = [0, 60, 70, 80, 90];

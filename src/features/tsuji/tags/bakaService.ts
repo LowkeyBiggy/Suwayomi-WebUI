@@ -224,6 +224,8 @@ export const DETAILS_QUERY = `
     }
 `;
 
+const DETAILS_PER_REQUEST = 50;
+
 /** Details for these AniList ids (null = AniList has no such manga), kept for the tab. */
 const detailsMemo = new Map<number, RecMedia | null>();
 
@@ -239,18 +241,34 @@ export const fetchAniListDetails = async (
         }
         return true;
     });
-    if (missing.length) {
-        const data = await aniList.request<{ Page: { media: RecMedia[] | null } | null }>(
-            DETAILS_QUERY,
-            { ids: missing.slice(0, 50) },
-            { signal, timeoutMs: ANILIST_TIMEOUT_MS.slow },
-        );
-        const byId = new Map((data.Page?.media ?? []).map((media) => [media.id, media]));
-        missing.slice(0, 50).forEach((id) => {
+    // AniList pages hold 50: a Similar answer (up to 60 cards) needs a second request.
+    const batches = Array.from({ length: Math.ceil(missing.length / DETAILS_PER_REQUEST) }, (_, index) =>
+        missing.slice(index * DETAILS_PER_REQUEST, (index + 1) * DETAILS_PER_REQUEST),
+    );
+    const outcomes = await Promise.allSettled(
+        batches.map((batch) =>
+            aniList.request<{ Page: { media: RecMedia[] | null } | null }>(
+                DETAILS_QUERY,
+                { ids: batch },
+                { signal, timeoutMs: ANILIST_TIMEOUT_MS.slow },
+            ),
+        ),
+    );
+    outcomes.forEach((outcome, index) => {
+        if (outcome.status === 'rejected') {
+            // The first 50 are the cards on screen first: without them the caller has nothing. A later batch that
+            // fails only leaves its cards without details.
+            if (index === 0) {
+                throw outcome.reason;
+            }
+            return;
+        }
+        const byId = new Map((outcome.value.Page?.media ?? []).map((media) => [media.id, media]));
+        batches[index].forEach((id) => {
             const media = byId.get(id) ?? null;
             detailsMemo.set(id, media);
             result.set(id, media);
         });
-    }
+    });
     return result;
 };

@@ -9,7 +9,13 @@
 import { describe, expect, it } from 'vitest';
 import type { RecMedia } from '@/features/tsuji/recs/Recs.types.ts';
 import { mergeCandidates } from '@/features/tsuji/recs/merge.ts';
-import { abbreviateCount, getComicType, getContentTags, getDisplayTitle } from '@/features/tsuji/recs/media.ts';
+import {
+    abbreviateCount,
+    getComicType,
+    getContentTags,
+    getDisplayTitle,
+    OEL_COUNTRY,
+} from '@/features/tsuji/recs/media.ts';
 
 const media = (id: number) => ({ id }) as RecMedia;
 
@@ -47,11 +53,12 @@ describe('media helpers', () => {
         expect([999, 1450, 2000, 2_300_000].map(abbreviateCount)).toEqual(['999', '1.4k', '2k', '2.3M']));
 
     it('maps country to type', () =>
-        expect(['KR', 'JP', 'CN', 'TW', 'US', null].map(getComicType)).toEqual([
+        expect(['KR', 'JP', 'CN', 'TW', OEL_COUNTRY, 'FR', null].map(getComicType)).toEqual([
             'MANHWA',
             'MANGA',
             'MANHUA',
             'MANHUA',
+            'OEL',
             null,
             null,
         ]));
