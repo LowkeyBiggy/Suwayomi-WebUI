@@ -127,8 +127,8 @@ describe('English originals: what the row asks MangaBaka about', () => {
             { name: 'Magic', id: 121, path: 'World Building > Magic', weight: 0.5 },
         ]);
         expect(wanted.genres.map(({ name, id, weight }) => [name, id, weight])).toEqual([
-            ['Action', 39, 1],
-            ['Fantasy', 36, 1],
+            ['Action', 39, 0.5],
+            ['Fantasy', 36, 0.5],
         ]);
     });
 
@@ -180,8 +180,9 @@ describe('English originals: reading and scoring the searches', () => {
         ]);
 
         expect(picks.map(({ media, score: value, matched }) => [media.title?.userPreferred, value, matched])).toEqual([
-            ['Everything', 3.2, ['Isekai', 'Magic', 'Action', 'Fantasy']],
-            ['Both Genres', 1.6, ['Action', 'Fantasy']],
+            ['Everything', 2.7, ['Isekai', 'Magic', 'Action', 'Fantasy']],
+            // Half a taste tag for the genres: just above a rating alone, below any card with a strong tag.
+            ['Both Genres', 1.1, ['Action', 'Fantasy']],
             ['Only Action', 0.9, []],
             ['Just Magic', 0.5, ['Magic']],
         ]);

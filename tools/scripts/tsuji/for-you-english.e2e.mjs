@@ -576,7 +576,7 @@ const runBrowser = async (browserName) => {
     );
     const stored = await page.evaluate(() =>
         Object.keys(localStorage)
-            .filter((key) => key.includes('foryou:english:v2:ejustice:'))
+            .filter((key) => key.includes('foryou:english:v3:ejustice:'))
             .map((key) => [key, localStorage.getItem(key).length]),
     );
     check(

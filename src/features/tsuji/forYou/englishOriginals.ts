@@ -33,8 +33,11 @@ export const ENGLISH_REASONS = 2;
 /** Fewer tracked titles than this is no taste to match (Makimono's cold start). */
 export const ENGLISH_MIN_TITLES = 5;
 
-/** Having both top genres is worth as much as the strongest taste tag. */
-const GENRES_WEIGHT = 1;
+/**
+ * Having both top genres is worth half the strongest taste tag: at full weight, over half the row had no taste tag
+ * at all. The stored picks carry their score, so the cache version moves with this number.
+ */
+const GENRES_WEIGHT = 0.5;
 /** Full Color, Long Strip and the like: on a third of all English originals, and they say nothing about taste. */
 const FORMAT_TAGS_PATH = 'Work Info';
 /** MangaBaka's title for a series it has no title for. */

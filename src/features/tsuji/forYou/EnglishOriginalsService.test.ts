@@ -117,12 +117,12 @@ describe('loadEnglishOriginals', () => {
         expect(picks.map(({ media, score, matched }) => [media.id, score, matched])).toEqual([
             [-10, 1.8, ['Isekai']],
             [-20, 1.8, ['Isekai']],
-            [-99, 1.8, ['Action', 'Fantasy']],
             [-11, 1.3, ['Magic']],
             [-21, 1.3, ['Magic']],
+            [-99, 1.3, ['Action', 'Fantasy']],
         ]);
 
-        const stored = cache.get('foryou:english:v2:ejustice:2026-W53:safe')!;
+        const stored = cache.get('foryou:english:v3:ejustice:2026-W53:safe')!;
         expect(stored.ttl).toBe(6.5 * 24 * 60 * 60 * 1000);
         expect(peekEnglishOriginals(request())).toEqual(picks);
 
@@ -147,7 +147,7 @@ describe('loadEnglishOriginals', () => {
         expect(paths('search')[0]).toContain(
             'content_rating=safe&content_rating=suggestive&content_rating=erotica&content_rating=pornographic',
         );
-        expect(cache.has('foryou:english:v2:ejustice:2026-W53:adult')).toBe(true);
+        expect(cache.has('foryou:english:v3:ejustice:2026-W53:adult')).toBe(true);
     });
 
     it('a failure stores nothing, so the next visit asks again; two callers share one build', async () => {

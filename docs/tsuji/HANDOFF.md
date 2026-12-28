@@ -25,7 +25,7 @@ fresh clone starts on it; on the repo's home page never use Sync fork, Discard c
 ## In progress: the row after the phone check (`feat/foryou-english-originals-fixes`)
 
 Built, not shipped (PLAN.md, "Fix: English originals row after the phone check"). Off `chore/docs-r3480`. Two rules
-from the revised contract, as in Makimono (mihon pull request 4, `2e6094a`):
+from the revised contract, as in Makimono (mihon pull request 4, `2e6094a`), and one number in the ranking:
 
 - **Not really English**: a series is skipped when it is read (`parseEnglishSearch`) if MangaBaka's
   `original_language` is not `en`, a `titles[]` entry marked `native` has that language, and none marked `native` is
@@ -33,22 +33,22 @@ from the revised contract, as in Makimono (mihon pull request 4, `2e6094a`):
 - **One card per franchise** (`onePerFranchise`): after the hide rules, before the cut to 30, the best pick of each
   franchise stays. Franchise = the title up to its first ": " or spaced dash, lowercased; a lead under 4 characters
   is the whole title.
+- **Genres at half weight** (`GENRES_WEIGHT` 0.5, was 1.0): the row leaned romance because having both top genres
+  was worth as much as the strongest taste tag, so a card with no taste tag outranked one with a mid-weight tag.
+  Replay at 50+ chapters: 17 of 30 cards on the genres alone before, 10 of 30 now (in come The Primal Hunter, Room
+  of Swords, Forever After and four more with Isekai or Magic). The coordinator's pick of the recommended option,
+  not yet the owner's own word: one number, easy to turn back (move the cache version with it, the stored picks
+  carry their score). Noted in the contract; Makimono needs the same number.
 
-The picks cache is `foryou:english:v2` (v1 holds the skipped comics): the first For You after the update asks
+The picks cache is `foryou:english:v3` (v1 holds the skipped comics and full-weight scores): the first For You after the update asks
 MangaBaka's 5 searches once more; the tag lookups are still stored. The WebUI never had a "via" line on these cards.
 
 Verified on mocks: 496 unit tests (4 new), `for-you-english.e2e.mjs` (19 checks; 8 fail on the r3480 build). Replay
 on live MangaBaka data (2026-12-28, the default list): the language rule skips 7 of 207 (Radiant, Hero With Another
 Opinion, City Hall, Made of Stardust, Yukiko's Spinach, Star Wars: v. 2, The Cursed Princess Must Rewind the Clock);
 with no chapter minimum Avatar and Korra go from 9 of 30 cards to 3 (Avatar, The Last Airbender, The Legend of
-Korra); at 50+ the row is still 30 of 65 that can show. **Not checked live** (Cowork). Next: Cowork's live check,
+Korra); at 50+ the row is still 30 of 66 that can show. **Not checked live** (Cowork). Next: Cowork's live check,
 then the owner's "ship".
-
-**Open, the owner's call (not built):** the row leans romance because having both top genres is worth 1.0, as much
-as the strongest taste tag, so a card with no taste tag at all outranks one with a mid-weight tag. Replay at 50+
-chapters: 17 of 30 cards are there on the genres alone. With the genres worth 0.5 it is 10 of 30 (in come The Primal
-Hunter, Room of Swords, Forever After and four more with Isekai or Magic); with 0.3 it is 1 of 30. One constant
-(`GENRES_WEIGHT`), same change needed in Makimono and in the contract.
 
 ## Shipped: For You's "English originals" row (r3480)
 
