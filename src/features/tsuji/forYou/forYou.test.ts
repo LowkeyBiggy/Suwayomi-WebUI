@@ -43,6 +43,7 @@ const entry = (overrides: Partial<TasteEntry> = {}): TasteEntry => ({
     updatedAt: NOW / 1000,
     title: 'Title',
     tags: [tag('Revenge', 90), tag('Time Skip', 60)],
+    genres: [],
     ...overrides,
 });
 
@@ -86,6 +87,20 @@ describe('taste profile', () => {
         expect(w({ updatedAt: NOW / 1000 - 5000 * DAY_S })).toBeCloseTo(0.5, 2);
     });
 
+    it('keeps the two strongest liked genres, a dropped title counting against its own', () => {
+        const profile = buildTasteProfile(
+            [
+                entry({ mediaId: 1, genres: ['Action', 'Fantasy'] }),
+                entry({ mediaId: 2, genres: ['Action', 'Drama'] }),
+                entry({ mediaId: 3, genres: ['Fantasy', 'Comedy'] }),
+                entry({ mediaId: 4, status: 'DROPPED', genres: ['Comedy', 'Romance'] }),
+            ],
+            NOW,
+        );
+
+        expect(profile.genres).toEqual(['Action', 'Fantasy']);
+    });
+
     it('keeps liked content tags (not spoilers or technical ones), dropped tags count against', () => {
         const profile = buildTasteProfile(
             [
@@ -123,6 +138,7 @@ describe('taste profile', () => {
                                 media: {
                                     title: { english: 'Reborn Rich', userPreferred: 'Jaebeoljip', romaji: null },
                                     tags: [tag('Revenge', 90)],
+                                    genres: ['Drama', 'Fantasy'],
                                 },
                             },
                             { mediaId: 2, status: 'PLANNING', progress: 0, score: 0, updatedAt: 0, media: null },
@@ -142,6 +158,7 @@ describe('taste profile', () => {
                 updatedAt: 100,
                 title: 'Reborn Rich',
                 tags: [tag('Revenge', 90)],
+                genres: ['Drama', 'Fantasy'],
             },
         ]);
     });

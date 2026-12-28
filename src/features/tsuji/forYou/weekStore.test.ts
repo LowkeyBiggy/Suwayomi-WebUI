@@ -55,6 +55,7 @@ const week = (candidates: number, matches: number, overlap = 0): ForYouData => (
     seeds: [{ mediaId: 1000, title: 'Liked 0' }],
     profileTags: [{ name: 'Revenge', rank: 100 }],
     tasteWeights: { Revenge: 1 },
+    tasteGenres: ['Action', 'Fantasy'],
     weekTags: { core: ['Revenge'], rotating: [] },
     entryCount: 329,
     candidates: Array.from({ length: candidates }, (_, index) => candidate(index + 1)),

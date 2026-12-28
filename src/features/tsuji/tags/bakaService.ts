@@ -100,6 +100,13 @@ const getJson = async (
     return response.json();
 };
 
+/**
+ * A request the helpers below don't cover (For You's English originals: tags by name, searches read with their
+ * tags), not cached here. `kind` picks the queue, and so the limit it counts against.
+ */
+export const fetchBaka = (kind: 'search' | 'other', path: string, signal?: AbortSignal): Promise<unknown> =>
+    getJson(kind === 'search' ? searchQueue : defaultQueue, path, signal);
+
 /** MangaBaka tags whose name contains the query, cached a week per query. */
 export const searchBakaTags = async (query: string, signal?: AbortSignal): Promise<BakaTag[]> => {
     const wanted = query.trim().toLowerCase();

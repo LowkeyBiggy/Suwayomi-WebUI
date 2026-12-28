@@ -14,6 +14,82 @@ Working plan for the current feature and the report of its last run. State, rule
 5. Library load: no `checkForWebUIUpdate` error in the server log and no ~10 s stall.
 6. Tests cover list parsing, hide rules, merge-on-write for `tsuji_seen`, timeout + parallel landing, sort memory.
 
+# For You: English originals row (branch `feat/foryou-english-originals-row`)
+
+**Built, not shipped.** Cut from `feat/foryou-english-original` (the fix in the next section, draft pull request 3),
+which is cut from `chore/docs-r3477`. Waits for Cowork's live check and the owner's "ship". Makimono has the same row
+(mihon draft pull request 4, `discover/ForYouEnglishOriginals.kt`); the shared contract is the project file
+`makimono/english-originals-row-contract.md`.
+
+AniList has no English originals, so For You never showed one. MangaBaka has about 1,500 (`type=oel`). The row asks
+it for the ones that fit the taste and ranks them here.
+
+Build:
+
+1. **Names** (`forYou/englishOriginals.ts`, `getTasteNames`): the 12 strongest taste tags (`tasteWeights`, the
+   distinctive tags behind the "Your taste" chips) and the two strongest liked genres. Genres are new on the profile
+   (`tasteProfile.ts`, summed over the list with each title's weight, a dropped title counting against its own): the
+   taste list query asks AniList for `genres` in the same request. Cache keys `foryou:taste:v4`, `foryou:week:v7`.
+2. **Lookups** (`EnglishOriginalsService.ts`): one `GET /v1/tags?q=<name>&limit=30` per name, cached a week; the
+   entry whose name is equal by letters and digits, not merged. Left out: tags under "Work Info" (Full Color, Long
+   Strip: a third of all English originals) and adult tags. Weight = taste weight / the strongest one left.
+3. **Searches**, one request at a time, 50 a page, most popular first: any taste tag (`tag_mode=or`, up to 3 pages),
+   then both genres (AND, up to 2 pages); safe and suggestive ratings unless Show adult titles is on. At most 14
+   lookups and 5 searches a week. They go through `bakaService`'s queues (a 429 backs off and retries).
+4. **Score**: the weights of the taste tags a series has (its own `tags_v2`: that tag, or one under it by
+   `name_path`), plus 1 for both genres, plus rating / 100. Untitled and merged entries are dropped. The top 150 are
+   stored until next Monday (`foryou:english:v1:<user>:<week>:<safe|adult>`, with the names they were built for). A
+   failure stores nothing: the next visit asks again.
+5. **Hide rules** when the row is drawn (`ForYouTab`): never a library title or one on the AniList list (cards
+   without an AniList id take the id of the list title they match, `adoptListIds`), the shared filters (Type, Status,
+   minimum score, adult, marks), and the chapter minimum with one difference: a card without a chapter count fails
+   any minimum (MangaBaka counts ongoing series too; without this the row is mostly print volumes from 2006 to 2012).
+6. **Row**: "English originals", "From MangaBaka, matched to your top tags and genres.", up to 30 cards under Best
+   matches, each with "Matches <its two strongest names>". No row, heading or placeholder when there is nothing to
+   show (fewer than 5 tracked titles, no name MangaBaka knows, nothing left after the hide rules, MangaBaka failing).
+   "Nothing left after filters." shows only when this row is empty too.
+7. **Overlap with "More <Family>"**: that row's searches cover every comic type, so an English original under this
+   week's family (Hand Jumper under System) could show in both. It now leaves out what this row shows.
+
+Where the WebUI differs from the contract and from Makimono:
+
+- **Cache**: localStorage (`TsujiCache`) with the cards, like the week and "More <Family>", not global meta. Global
+  meta is for settings and marks, a value holds 4096 characters, and ids alone would mean asking MangaBaka for every
+  card again on each visit. About 120 KB per adult setting.
+- **No sign-out**: the WebUI has a user name setting, no AniList login. The cache is per user name and week and just
+  expires.
+- **Taste tags**: the WebUI's distinctive tags (lifted against the baseline snapshot), Makimono's plain rank sums.
+  On the owner's list: Medicine, Female Protagonist, Isekai, Heterosexual, Cultivation, Economics, ... here; Female
+  Protagonist, Male Protagonist, Heterosexual, Magic, Isekai, ... there. So the two apps can show different cards.
+- **Type filter**: the WebUI's has no "exclude", so the rule is: no type ticked, or English original among them.
+- **Genres**: both must exist on MangaBaka for the genre search (Makimono would search with one).
+- **Adult on**: every rating is asked for by name (Makimono sends none; MangaBaka's default is all four, checked
+  2026-12-28: 1,564 with or without, 1,491 safe and suggestive).
+
+Tests: `englishOriginals.test.ts` (10), `EnglishOriginalsService.test.ts` (5), one more in `forYou.test.ts` (genres):
+492 in all. `for-you-english.e2e.mjs` (18 checks, fixtures shaped like the live answers of 2026-12-28): position and
+subtitle; the 8 cards a fake MangaBaka should leave (no untitled, merged, library, listed or adult one); order and
+"Matches"; a Planned badge on a card matched by title; 6 lookups and 3 searches, one at a time; the stored week; no
+card twice with "More System"; minimum chapters 20 and 100; Type Manhwa hides the row, Manhwa + English original
+brings it back; only English originals left is no empty tab; Show adult titles; reload from the cache; MangaBaka
+down leaves no row and stores nothing; the next visit has the row again. On the build without the row its first two
+checks fail and the script stops. `for-you.e2e.mjs` is unchanged but for the week key.
+
+Live dry run from the cloud (2026-12-28, the pure functions against api.mangabaka.org and the default AniList list of
+333 entries, genres Fantasy and Romance): 13 of 14 names found (no "Medicine"), 250 series fetched, 207 titled picks,
+none on the list; 103 with 20+ chapters, 73 with 50+, 34 with 100+ (before the library rule, which needs the server).
+
+## Acceptance (Cowork, live)
+
+- Type with English original ticked (the owner's Manhwa + Manhua + English original, or no type): "English originals"
+  under Best matches with cards and a "Matches ..." line each; with 50+ chapters the row is still full (30).
+- Type Manhwa + Manhua only: no row and no heading; the other rows as before.
+- No card for a title in the library or on the AniList list.
+- No title in both this row and "More <Family>".
+- First visit: at most 14 `/v1/tags` and 5 `/v1/series/search?type=oel` requests to api.mangabaka.org, one at a time;
+  a reload makes none.
+- Best matches, Top picks, "More <Family>" and the "Because you read" rows as on the build of pull request 3.
+
 # Fix: For You empty with only English original ticked (branch `feat/foryou-english-original`)
 
 **Built, not shipped.** Off `chore/docs-r3477` (`custom` r3477 plus the docs note). Waits for Cowork's live check and

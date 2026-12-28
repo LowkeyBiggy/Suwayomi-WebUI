@@ -59,6 +59,8 @@ export type ForYouData = {
     profileTags: RecTag[];
     /** The same tags as weights (strongest = 1): the family row's Best match order. */
     tasteWeights: TasteWeights;
+    /** The strongest liked genres: the English originals row looks for both together. */
+    tasteGenres: string[];
     weekTags: { core: string[]; rotating: string[] };
     entryCount: number;
     candidates: ForYouCandidate[];
@@ -84,12 +86,13 @@ export type ForYouData = {
 
 export type ForYouResult = { kind: 'ready'; data: ForYouData } | { kind: 'empty'; entryCount: number };
 
-// v3 (brief #14): the profile has tag counts (the lift) and family seeds.
-const profileKey = (userName: string) => `foryou:taste:v3:${userName.toLowerCase()}`;
+// v4: the profile has the liked genres (English originals row). v3 (brief #14): tag counts (the lift), family seeds.
+const profileKey = (userName: string) => `foryou:taste:v4:${userName.toLowerCase()}`;
 
+// v7: the liked genres (English originals row).
 // v6 (brief #18): Top picks from every edge and a recall without listed titles (v5 weeks could leave it empty).
 // v5: distinctive tags against the snapshot. v4: the family row's inputs. v3: stored compact.
-const weekKeyOf = (userName: string, weekKey: string) => `foryou:week:v6:${userName.toLowerCase()}:${weekKey}`;
+const weekKeyOf = (userName: string, weekKey: string) => `foryou:week:v7:${userName.toLowerCase()}:${weekKey}`;
 
 type SeedEdgeList = { rating: number | null; media: RecMedia | null }[];
 
@@ -270,6 +273,7 @@ export const loadForYou = async ({
         seeds: seeds.map(({ mediaId, title }) => ({ mediaId, title })),
         profileTags,
         tasteWeights,
+        tasteGenres: profile.genres,
         weekTags,
         entryCount: profile.entryCount,
         bestSeeds: profile.bestSeeds,

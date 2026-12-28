@@ -23,6 +23,8 @@ import {
     rankForYou,
 } from '@/features/tsuji/forYou/forYouCandidates.ts';
 import { useFamilyRow } from '@/features/tsuji/forYou/useFamilyRow.ts';
+import { ENGLISH_REASONS, ENGLISH_ROW_LENGTH, passesChapterMinimum } from '@/features/tsuji/forYou/englishOriginals.ts';
+import { useEnglishOriginals } from '@/features/tsuji/forYou/useEnglishOriginals.ts';
 import { readShownIds, SHOWN_PER_WEEK, writeShownIds } from '@/features/tsuji/forYou/forYouHistory.ts';
 import { useForYou } from '@/features/tsuji/forYou/useForYou.ts';
 import { getIsoWeekKey } from '@/features/tsuji/forYou/weeklyRotation.ts';
@@ -40,7 +42,9 @@ import { REC_CARD_WIDTH, RecCard, RecCardSkeleton } from '@/features/tsuji/recs/
 import { RecFilterBar } from '@/features/tsuji/recs/components/RecFilterBar.tsx';
 import { RecPreviewDialog, useRecPreview } from '@/features/tsuji/recs/components/RecPreviewDialog.tsx';
 import { useFindToRead, useLibraryIndex, useRecFilters } from '@/features/tsuji/recs/useRecsData.ts';
+import { adoptListIds } from '@/features/tsuji/comick/listMatch.ts';
 import { MyListNotice } from '@/features/tsuji/seen/components/MyListNotice.tsx';
+import { useListTitleIndex } from '@/features/tsuji/seen/myListStore.ts';
 import { useSeen, useSeenActions } from '@/features/tsuji/seen/useSeen.tsx';
 import { ScrollRow } from '@/features/tsuji/recs/components/ScrollRow.tsx';
 import { AniListFallbackNote } from '@/features/tsuji/recs/components/AniListFallbackNote.tsx';
@@ -67,8 +71,9 @@ const getStorage = (): Storage | null => {
 };
 
 /**
- * For You: Best matches from the strongest liked titles (brief #13), then this week's picks from the user's AniList
- * taste and a row per seed title, without what Best matches already shows.
+ * For You: Best matches from the strongest liked titles (brief #13), MangaBaka's English originals for the taste
+ * (AniList has none), then this week's picks from the user's AniList taste and a row per seed title, without what
+ * Best matches already shows.
  */
 export const ForYouTab = () => {
     const { t, i18n } = useLingui();
@@ -79,11 +84,13 @@ export const ForYouTab = () => {
     const preview = useRecPreview();
     const seen = useSeen();
     const markSeen = useSeenActions();
+    const listTitleIndex = useListTitleIndex();
 
     // Hidden gems and tag filters are Similar-only controls; don't let them silently filter For You.
     const filters: RecFilters = useMemo(() => ({ ...storedFilters, hiddenGems: false }), [storedFilters]);
     // Best matches, Top picks and the seed rows come from AniList (Comick when it is down): no English originals
-    // there, so that type must not empty them. "More <Family>" is MangaBaka's and keeps the whole Type filter.
+    // there, so that type must not empty them. "English originals" and "More <Family>" are MangaBaka's and keep the
+    // whole Type filter.
     const pickFilters = useMemo(() => withoutEnglishOriginal(filters), [filters]);
     const isEnglishOriginalSkipped = pickFilters !== filters;
     const data = state.status === 'ready' ? state.data : null;
@@ -128,6 +135,36 @@ export const ForYouTab = () => {
     }, [data, pickFilters, libraryIndex, seen.getSeenState]);
     const bestIds = useMemo(() => new Set(bestMatches.map(({ id }) => id)), [bestMatches]);
 
+    // English originals: MangaBaka's, by the taste's tags and genres. Hide rules as for Best matches, and the whole
+    // Type filter, so the row shows only with no type ticked or with English original among them. A card takes the
+    // id of the list title it matches: nearly none carries an AniList id of its own.
+    const english = useEnglishOriginals(userName, data, filters.showAdult);
+    const englishOriginals = useMemo(() => {
+        if (!data || !libraryIndex) {
+            return [];
+        }
+        const listedIds = new Set(data.listedIds);
+        const cards = adoptListIds(
+            english.picks.map(({ media }) => media),
+            listTitleIndex,
+        );
+        return english.picks
+            .map((pick, index) => ({ ...pick, media: cards[index] }))
+            .filter(
+                ({ media }) =>
+                    !bestIds.has(media.id) &&
+                    !listedIds.has(media.id) &&
+                    !isInLibrary(media, libraryIndex) &&
+                    passesChapterMinimum(media, filters.minChapters) &&
+                    passesFilters(media, filters, libraryIndex, {
+                        applyTagFilters: false,
+                        getSeenState: seen.getSeenState,
+                    }),
+            )
+            .slice(0, ENGLISH_ROW_LENGTH);
+    }, [data, english.picks, listTitleIndex, bestIds, filters, libraryIndex, seen.getSeenState]);
+    const englishIds = useMemo(() => new Set(englishOriginals.map(({ media }) => media.id)), [englishOriginals]);
+
     // The weekly picks stay for variety, without what Best matches already shows.
     const topPicks = useMemo(
         () =>
@@ -138,16 +175,17 @@ export const ForYouTab = () => {
         [visible, filters, bestIds],
     );
     // "More <Family>" (brief #14): MangaBaka's take on a family the liked titles share, same rules as Best matches,
-    // without what Best matches and Top picks show.
+    // without what Best matches, English originals and Top picks show.
     const isFamilyCardVisible = useCallback(
         (item: RecMedia) =>
             !!libraryIndex &&
             !bestIds.has(item.id) &&
+            !englishIds.has(item.id) &&
             !topPicks.some(({ id }) => id === item.id) &&
             (item.averageScore !== null || (item.popularity ?? 0) >= QUALITY_MIN_POPULARITY) &&
             !isInLibrary(item, libraryIndex) &&
             passesFilters(item, filters, libraryIndex, { applyTagFilters: false, getSeenState: seen.getSeenState }),
-        [libraryIndex, bestIds, topPicks, filters, seen.getSeenState],
+        [libraryIndex, bestIds, englishIds, topPicks, filters, seen.getSeenState],
     );
     const { row: familyRow, isBuilding: isFamilyBuilding } = useFamilyRow(
         userName,
@@ -207,6 +245,28 @@ export const ForYouTab = () => {
         />
     );
 
+    /** A card of a horizontal row with the reason it is there under it. */
+    const renderReasonedCard = (media: RecMedia, reason: string) => (
+        <Stack key={media.id} sx={{ width: REC_CARD_WIDTH, flex: '0 0 auto', gap: 0.5 }}>
+            {renderCard(media)}
+            {!!reason && (
+                <Typography
+                    variant="caption"
+                    title={reason}
+                    sx={{
+                        color: 'text.secondary',
+                        display: '-webkit-box',
+                        WebkitLineClamp: 2,
+                        WebkitBoxOrient: 'vertical',
+                        overflow: 'hidden',
+                    }}
+                >
+                    {reason}
+                </Typography>
+            )}
+        </Stack>
+    );
+
     const body = (() => {
         if (isLoading) {
             return (
@@ -241,7 +301,19 @@ export const ForYouTab = () => {
             );
         }
 
-        if (!topPicks.length && !bestMatches.length && !isPending) {
+        const hasNoCards = !topPicks.length && !bestMatches.length && !englishOriginals.length && !isPending;
+        // The filters left none of AniList's picks: wait for the English originals before saying so.
+        if (hasNoCards && english.isLoading) {
+            return (
+                <CardGrid aria-busy>
+                    {SKELETON_KEYS.map((key) => (
+                        <RecCardSkeleton key={key} />
+                    ))}
+                </CardGrid>
+            );
+        }
+
+        if (hasNoCards) {
             return (
                 <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                     {t`Nothing left after filters.`}
@@ -273,26 +345,25 @@ export const ForYouTab = () => {
                                 const reasons = getTopSeeds(media, data!.bestSeeds)
                                     .map(({ title }) => title)
                                     .join(', ');
-                                return (
-                                    <Stack key={media.id} sx={{ width: REC_CARD_WIDTH, flex: '0 0 auto', gap: 0.5 }}>
-                                        {renderCard(media)}
-                                        {!!reasons && (
-                                            <Typography
-                                                variant="caption"
-                                                title={t`Because you read ${reasons}`}
-                                                sx={{
-                                                    color: 'text.secondary',
-                                                    display: '-webkit-box',
-                                                    WebkitLineClamp: 2,
-                                                    WebkitBoxOrient: 'vertical',
-                                                    overflow: 'hidden',
-                                                }}
-                                            >
-                                                {t`Because you read ${reasons}`}
-                                            </Typography>
-                                        )}
-                                    </Stack>
-                                );
+                                return renderReasonedCard(media, reasons ? t`Because you read ${reasons}` : '');
+                            })}
+                        </ScrollRow>
+                    </Stack>
+                )}
+                {!!englishOriginals.length && (
+                    <Stack sx={{ gap: 1 }}>
+                        <Stack>
+                            <Typography variant="h6" component="h2">
+                                {t`English originals`}
+                            </Typography>
+                            <Typography variant="body2" sx={{ color: 'text.secondary' }}>
+                                {t`From MangaBaka, matched to your top tags and genres.`}
+                            </Typography>
+                        </Stack>
+                        <ScrollRow label={t`English originals`}>
+                            {englishOriginals.map(({ media, matched }) => {
+                                const names = matched.slice(0, ENGLISH_REASONS).join(', ');
+                                return renderReasonedCard(media, names ? t`Matches ${names}` : '');
                             })}
                         </ScrollRow>
                     </Stack>

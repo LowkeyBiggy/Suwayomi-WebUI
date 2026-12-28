@@ -55,6 +55,7 @@ describe('distinctive taste profile', () => {
         score: 0,
         updatedAt: NOW / 1000,
         title: `Liked ${index}`,
+        genres: [],
         tags: [
             ...(index < 58 ? [{ name: 'Male Protagonist', rank: 90 }] : []),
             ...(index >= 50 ? [{ name: 'Magic', rank: 80 }] : []),

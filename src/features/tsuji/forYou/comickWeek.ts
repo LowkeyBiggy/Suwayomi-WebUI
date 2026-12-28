@@ -148,6 +148,7 @@ export const loadComickWeek = async ({
         listedIds: [] as number[],
         profileTags: [] as ForYouData['profileTags'],
         tasteWeights: {},
+        tasteGenres: [] as string[],
         entryCount: 0,
     };
     const askComick = (seeds: (SeedCandidate & { isTitleOnly?: boolean })[]) =>
@@ -177,6 +178,8 @@ export const loadComickWeek = async ({
                 ...base,
                 profileTags: toProfileTags(distinctive),
                 tasteWeights: toTasteWeights(distinctive),
+                // The month-long copy can be from before genres were kept.
+                tasteGenres: profile.genres ?? [],
                 entryCount: profile.entryCount,
                 bestSeeds: profile.bestSeeds,
                 bestMatches,

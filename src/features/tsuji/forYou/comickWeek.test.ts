@@ -124,6 +124,7 @@ describe('For You while AniList is down, no list known (r3434)', () => {
             cachedProfile: {
                 tags: [],
                 tagStats: [],
+                genres: [],
                 likedCount: 1,
                 seedPool: [],
                 bestSeeds: [{ mediaId: 1000, title: 'Liked', weight: 1 }],

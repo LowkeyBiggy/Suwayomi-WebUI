@@ -10,7 +10,7 @@ import { MEDIA_FIELDS } from '@/features/tsuji/recs/aniListQueries.ts';
 import type { RecMedia, RecTag } from '@/features/tsuji/recs/Recs.types.ts';
 import type { TasteEntry, TasteStatus } from '@/features/tsuji/forYou/tasteProfile.ts';
 
-/** The list with what the profile needs: score, last update and each title's tags. Planned titles say nothing. */
+/** The list with what the profile needs: score, last update and each title's tags and genres. Planned titles say nothing. */
 export const TASTE_LIST_QUERY = `
     query TsujiTasteList($userName: String) {
         MediaListCollection(
@@ -24,6 +24,7 @@ export const TASTE_LIST_QUERY = `
                     media {
                         title { userPreferred english romaji }
                         tags { name rank category isMediaSpoiler isGeneralSpoiler isAdult }
+                        genres
                     }
                 }
             }
@@ -40,6 +41,7 @@ type TasteListEntry = {
     media: {
         title: { userPreferred: string | null; english: string | null; romaji: string | null } | null;
         tags: RecTag[] | null;
+        genres?: string[] | null;
     } | null;
 } | null;
 
@@ -76,6 +78,7 @@ export const parseTasteList = (data: TasteListResponse): TasteEntry[] => {
                 updatedAt: Math.max(0, entry.updatedAt ?? 0),
                 title: title?.english ?? title?.userPreferred ?? title?.romaji ?? '',
                 tags: entry.media?.tags ?? [],
+                genres: entry.media?.genres ?? [],
             });
         }),
     );

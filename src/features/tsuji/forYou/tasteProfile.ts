@@ -28,6 +28,7 @@ export type TasteEntry = {
     updatedAt: number;
     title: string;
     tags: RecTag[];
+    genres: string[];
 };
 
 /** How much a list status says "I like this". Dropped counts against its tags. */
@@ -59,6 +60,8 @@ export const BEST_SEED_COUNT = 40;
 export const FAMILY_SEED_COUNT = 60;
 /** Liked tags kept with their counts, for the distinctive-tag lift (distinctive.ts). */
 export const TAG_STAT_COUNT = 120;
+/** Liked genres kept: the English originals row looks for both together (englishOriginals.ts). */
+export const PROFILE_GENRE_COUNT = 2;
 
 const progressFactor = ({ status, progress }: Pick<TasteEntry, 'status' | 'progress'>) =>
     status === 'CURRENT' || status === 'PAUSED' ? 0.4 + 0.6 * Math.min(1, progress / PROGRESS_FULL_CHAPTERS) : 1;
@@ -100,6 +103,8 @@ export type TasteProfile = {
     tags: RecTag[];
     /** The liked tags with their counts (strongest TAG_STAT_COUNT), and how many titles are liked. */
     tagStats: TagStat[];
+    /** Strongest liked genres by weighted total (a dropped title counts against its genres). */
+    genres: string[];
     likedCount: number;
     /** Liked titles, strongest first: this week's seeds are drawn from them. */
     seedPool: SeedCandidate[];
@@ -115,22 +120,28 @@ export type TasteProfile = {
 export const buildTasteProfile = (entries: TasteEntry[], now: number): TasteProfile => {
     const tagTotals = new Map<string, number>();
     const tagTitles = new Map<string, number>();
+    const genreTotals = new Map<string, number>();
     const weighted = entries.map((entry) => ({ entry, weight: getEntryWeight(entry, now) }));
 
-    weighted.forEach(({ entry, weight }) =>
+    weighted.forEach(({ entry, weight }) => {
         getContentTags(entry).forEach((tag) => {
             const rank = Math.max(0, tag.rank ?? 0) / 100;
             tagTotals.set(tag.name, (tagTotals.get(tag.name) ?? 0) + weight * rank);
             if (weight > 0) {
                 tagTitles.set(tag.name, (tagTitles.get(tag.name) ?? 0) + 1);
             }
-        }),
-    );
+        });
+        entry.genres.forEach((genre) => genreTotals.set(genre, (genreTotals.get(genre) ?? 0) + weight));
+    });
 
     const positive = [...tagTotals.entries()]
         .filter(([, total]) => total > 0)
         .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
     const liked = positive.slice(0, PROFILE_TAG_COUNT);
+    const likedGenres = [...genreTotals.entries()]
+        .filter(([, total]) => total > 0)
+        .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+        .slice(0, PROFILE_GENRE_COUNT);
     const strongest = liked[0]?.[1] ?? 1;
 
     const likedTitles = weighted
@@ -145,6 +156,7 @@ export const buildTasteProfile = (entries: TasteEntry[], now: number): TasteProf
             total: Math.round(total * 1000) / 1000,
             titles: tagTitles.get(name) ?? 0,
         })),
+        genres: likedGenres.map(([name]) => name),
         likedCount: likedTitles.length,
         seedPool: likedTitles.slice(0, SEED_POOL_SIZE),
         bestSeeds: likedTitles.slice(0, BEST_SEED_COUNT),

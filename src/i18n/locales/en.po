@@ -2216,6 +2216,10 @@ msgstr "Enable the WebView via CEF (Chromium)"
 msgid "English original"
 msgstr "English original"
 
+#: src/features/tsuji/forYou/components/ForYouTab.tsx
+msgid "English originals"
+msgstr "English originals"
+
 #: src/features/downloads/screens/DownloadSettings.tsx
 msgid "Entries in excluded categories will not be downloaded even if they are also in included categories"
 msgstr "Entries in excluded categories will not be downloaded even if they are also in included categories"
@@ -2497,6 +2501,10 @@ msgstr "Forget manga categories"
 #: src/features/downloads/components/DeleteChaptersWhileReadingSetting.tsx
 msgid "Fourth to last read chapter"
 msgstr "Fourth to last read chapter"
+
+#: src/features/tsuji/forYou/components/ForYouTab.tsx
+msgid "From MangaBaka, matched to your top tags and genres."
+msgstr "From MangaBaka, matched to your top tags and genres."
 
 #: src/features/tsuji/reader/position/components/PagePositionSettings.tsx
 msgid "Gap from the edge"
@@ -3238,6 +3246,10 @@ msgstr "matched by the local model, check it"
 #: src/features/migration/components/migration-entry/MigrationEntry.tsx
 msgid "Matches"
 msgstr "Matches"
+
+#: src/features/tsuji/forYou/components/ForYouTab.tsx
+msgid "Matches {names}"
+msgstr "Matches {names}"
 
 #: src/features/settings/screens/ServerSettings.tsx
 msgid "Maximum log file size"

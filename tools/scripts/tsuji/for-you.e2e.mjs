@@ -571,7 +571,7 @@ const runBrowser = async (browserName) => {
     );
     check(
         label('the week (with Best matches) is stored in localStorage, under the cache limit'),
-        stored.length === 1 && stored[0][0].includes('foryou:week:v6:ejustice') && stored[0][1] < 300_000,
+        stored.length === 1 && stored[0][0].includes('foryou:week:v7:ejustice') && stored[0][1] < 300_000,
         stored,
     );
 

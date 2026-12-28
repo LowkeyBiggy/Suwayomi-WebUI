@@ -45,7 +45,11 @@ const tasteResponse = (count: number) => ({
                     progress: 100,
                     score: 90 - index,
                     updatedAt: NOW.getTime() / 1000,
-                    media: { title: { english: `Read ${index}`, userPreferred: null, romaji: null }, tags },
+                    media: {
+                        title: { english: `Read ${index}`, userPreferred: null, romaji: null },
+                        tags,
+                        genres: index % 2 ? ['Action', 'Drama'] : ['Action', 'Fantasy'],
+                    },
                 })),
             },
         ],
@@ -180,7 +184,7 @@ describe('loadForYou', () => {
         expect(data!.candidates[0].description).toHaveLength(160);
         expect(data!.candidates[0].tags).toHaveLength(8);
         expect(data!.isPartial).toBe(false);
-        expect(cache.get('foryou:week:v6:ejustice:2026-W39')!.ttl).toBe(12 * 60 * 60 * 1000);
+        expect(cache.get('foryou:week:v7:ejustice:2026-W39')!.ttl).toBe(12 * 60 * 60 * 1000);
         expect(data!.bestSeeds).toHaveLength(10);
         expect(data!.bestMatches[0]).toMatchObject({ id: 700 });
         expect(data!.bestMatches.some(({ id }) => id === 1001)).toBe(false);
@@ -197,6 +201,8 @@ describe('loadForYou', () => {
 
         expect(cache.get('foryou:weights:v2:ejustice')!.value).toEqual(data!.tasteWeights);
         expect(data!.tasteWeights.Revenge).toBe(1);
+        // The liked genres, for the English originals row.
+        expect(data!.tasteGenres).toEqual(['Action', 'Fantasy']);
         expect(data!.familySeeds).toEqual([1000, 1001, 1002, 1003, 1004, 1005, 1006, 1007, 1008, 1009]);
         expect(data!.listedIds).toHaveLength(10);
 
@@ -224,7 +230,7 @@ describe('loadForYou', () => {
         expect(ids).toEqual(expect.arrayContaining([1, 50, 51, 700]));
         expect(ids).not.toContain(10);
         expect(result.kind === 'ready' && result.data.isPartial).toBe(true);
-        expect(cache.get('foryou:week:v6:ejustice:2026-W39')!.ttl).toBe(60 * 60 * 1000);
+        expect(cache.get('foryou:week:v7:ejustice:2026-W39')!.ttl).toBe(60 * 60 * 1000);
     });
 
     it('falls back to one request per seed when AniList rejects the combined one', async () => {
