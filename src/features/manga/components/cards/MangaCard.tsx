@@ -35,6 +35,8 @@ import { usePress } from '@/base/hooks/usePress.ts';
 import { Confirmation } from '@/base/AppAwaitableComponent.ts';
 import { TsujiProgressBadge } from '@/features/tsuji/progress/components/TsujiProgressBadge.tsx';
 import { TsujiDropBadge } from '@/features/tsuji/drops/components/DropChips.tsx';
+import { TsujiUnreadBadge } from '@/features/tsuji/unread/TsujiUnreadBadge.tsx';
+import { getTsujiUnreadTwins } from '@/features/tsuji/unread/unreadTwins.ts';
 
 const getMangaLinkTo = (mode: MangaCardMode, mangaId: number): string => {
     switch (mode) {
@@ -207,11 +209,12 @@ export const MangaCard = memo((props: MangaCardProps) => {
                             <MangaBadges
                                 inLibraryIndicator={inLibraryIndicator}
                                 isInLibrary={isInLibrary}
-                                unread={unreadCount}
+                                unread={getTsujiUnreadTwins(manga) ? 0 : unreadCount}
                                 downloadCount={downloadCount}
                                 updateLibraryState={updateLibraryState}
                                 mode={mode}
                             >
+                                <TsujiUnreadBadge manga={manga} mode={mode} />
                                 <TsujiProgressBadge mangaId={id} mode={mode} />
                                 <TsujiDropBadge mangaId={id} mode={mode} />
                             </MangaBadges>

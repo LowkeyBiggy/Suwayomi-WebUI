@@ -14,6 +14,47 @@ Working plan for the current feature and the report of its last run. State, rule
 5. Library load: no `checkForWebUIUpdate` error in the server log and no ~10 s stall.
 6. Tests cover list parsing, hide rules, merge-on-write for `tsuji_seen`, timeout + parallel landing, sort memory.
 
+# Fix: unread badge counts both scans of a chapter (branch `feat/unread-badge-twins`)
+
+**Built** (2026-12-28). Off `chore/docs-r3475` (`custom` r3475 plus the docs note). Not shipped.
+
+The library card's unread badge shows the server's `unreadCount`, a count of chapter rows. A source that lists a
+chapter as an official and an unofficial scan gives two rows per chapter, so the badge was far above what is left to
+read and disagreed with the progress badge beside it. Live case (2026-12-04), After Rebirth: Upgrading Through
+Consumption, /manga/9327: 531 rows over 286 chapter numbers, read to ch 164; unread 203 rows over 122 numbers. The
+card showed 203 next to 164/286. Library-wide: 64 of 125 started titles, 6,023 extra rows. The library query has no
+chapter lists (293 titles), so the card cannot count chapter numbers by itself.
+
+The count comes from the server side (a job of the owner's, not this repo): manga meta `tsuji_unread` =
+`{"n":122,"rows":203}` (`n` unread chapter numbers, `rows` the `unreadCount` when it was counted) on every library
+title where the two differ, refreshed four times a day; titles without twins carry no key.
+
+Build (`src/features/tsuji/unread/`):
+
+1. `unreadTwins.ts`: no key, a value that is not two counts, `rows` 0 or `n` above `rows`: the server's
+   `unreadCount`, as before. Otherwise `round(unreadCount * n / rows)`, at least 1 while `unreadCount` is above 0.
+   Scaling by the ratio keeps the number right between the job's runs: a chapter read or added moves 1 or 2 rows.
+2. `TsujiUnreadBadge`: stands in for upstream's unread badge on those titles (same place, colours and rule: the
+   Library options "Unread badges" setting, `default` and `duplicate` card modes), with the tooltip "122 chapters
+   (203 with both scans)". `MangaCard` passes upstream's badge 0 for them, so a title shows one unread badge, never
+   two. Library grid and list both render `MangaCard`. A title without twins is upstream's badge, untouched.
+3. Nothing else shows a title's unread count: the series page has no such number (its progress line is by chapter
+   number already). Sorting and filtering by unread stay on the server's value (`useGetVisibleLibraryMangas`
+   untouched). Nothing is written to the server. Category tab sizes count titles, not chapters.
+4. No extra request: `MANGA_LIBRARY_FIELDS` already selects `meta`.
+
+Tests: `unreadTwins.test.ts` (9: parsing, the ratio between runs, the floor of 1, the server's count without a usable
+key). `unread-badge.e2e.mjs` (After Rebirth's shape: 122 next to 164/286 and the tooltip; 121 after two rows are read
+and a reload; no key and `rows` 0 unchanged; a stale count; 1 row left; list layout; the setting off; no chapter list
+or meta query on library load). On the r3475 build 5 of its 9 checks fail (203, no tooltip, 201).
+
+## Acceptance (Cowork, live)
+
+- After Rebirth (/manga/9327): badge 122 while the server says 203. After marking ch 165 read in both copies and
+  reloading: 121.
+- A title without twins shows the same number as before.
+- Network: no extra query on library load.
+
 # Similar v2 (branch `feat/similar-v2`)
 
 **Built** (2026-12-27), fix build after the r3473 live check (2026-12-28, below). Off `custom` (r3464). Not shipped.

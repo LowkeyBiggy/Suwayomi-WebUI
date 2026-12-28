@@ -48,6 +48,11 @@ export const TSUJI_META_KEYS = {
      * uploads (brief #16). Asked for with the global meta `tsuji_tlRequest_<mangaId>` = epoch seconds.
      */
     tlCompare: 'tsuji_tlCompare',
+    /**
+     * Manga meta, server-written (read-only here): JSON `{"n","rows"}`, unread chapter numbers over unread chapter
+     * rows, only on titles where the two differ (chapters listed in two scans). The card's unread badge scales by it.
+     */
+    unreadTwins: 'tsuji_unread',
 } as const;
 
 export const DEFAULT_ANILIST_USER = 'ejustice';

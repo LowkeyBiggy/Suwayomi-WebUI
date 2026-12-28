@@ -234,6 +234,10 @@ msgstr "{categoryCount, plural, one {# category} other {# categories}}"
 msgid "{caughtUpPct} % stopped when caught up · {onHold} % on hold"
 msgstr "{caughtUpPct} % stopped when caught up · {onHold} % on hold"
 
+#: src/features/tsuji/unread/TsujiUnreadBadge.tsx
+msgid "{chapters, plural, one {# chapter} other {# chapters}} ({rows} with both scans)"
+msgstr "{chapters, plural, one {# chapter} other {# chapters}} ({rows} with both scans)"
+
 #: src/features/manga/Manga.constants.ts
 msgid "{count, plural, one {Changed categories of manga} other {Changed categories of # manga}}"
 msgstr "{count, plural, one {Changed categories of manga} other {Changed categories of # manga}}"
