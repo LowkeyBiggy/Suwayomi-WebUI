@@ -109,7 +109,7 @@ series' genres say Manhwa / Webtoon / Manhua / OEL / Manga.
   the owner's "ship" (CLAUDE.md, "Branches and shipping"); `--force-with-lease` only with an explicit go. Never push
   `master`.
 
-## Upstream touch list (35 files)
+## Upstream touch list (36 files)
 
 | File                                                                                                 | Hook                                                                                                                                                                                                                 |
 | ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -147,6 +147,7 @@ series' genres say Manhwa / Webtoon / Manhua / OEL / Manga.
 | `src/features/library/components/LibraryOptionsPanel.tsx`                                            | "Drop rate" sort option                                                                                                                                                                                              |
 | `src/features/library/hooks/useGetVisibleLibraryMangas.ts`                                           | sorted list via `tsujiSortLibrary` (Drop rate from the relay's index)                                                                                                                                                |
 | `src/features/settings/screens/About.tsx`                                                            | `<TsujiAboutCredits>` under Links: "Data: MangaBaka" and its CC BY-NC-SA 4.0 attribution (Similar v2)                                                                                                                |
+| `src/features/settings/components/DebugInformation.tsx`                                              | upstream master's download-status guard ported (`downloadStatus?.`, `downloadStatusRequest` in the loading / error / retry checks): a cold `/about` no longer crashes on `K.queue is undefined`                      |
 
 Also changed: `package.json` (vitest + playwright-core devDependencies, `test:tsuji`, `test:tsuji:e2e`,
 `codegen:offline`), `pnpm-lock.yaml`. Added at the
@@ -176,10 +177,9 @@ root: `gql_codegen.offline.ts`. Added: `docs/tsuji/**`, `.github/workflows/tsuji
   AniList call; D1 in r3452). Shared requests must not be cancelled by one caller's unmount.
 - **oxfmt on a folder** reformats files you did not touch: review `git status` and revert stray changes before
   committing.
-- **Upstream About page race**: `DebugInformation` reads `downloadStatus.queue.length` in a hook before its loading
-  check, so a cold load of `/about` crashes to the error page when About's lazy chunk wins the race against the
-  download-status query (CI Firefox, 2026-12-27). Reach About through the menu in e2e; a real fix is an upstream
-  change, outside the one-line-hook rule.
+- **Upstream About page race (fixed)**: `DebugInformation` read `downloadStatus.queue.length` before download status
+  had loaded, so a cold `/about` could crash to the error page (CI Firefox, run #90). Upstream master's guard is
+  ported (touch list). The similar-v2 e2e still reaches About through the menu.
 - **The shell safety check** can refuse long heredocs it cannot parse. Write the script to a scratch file and run it.
 - **Cloud containers reset** and lose uncommitted work: commit and push early.
 - **MangaBaka's Cloudflare** answers 403 to a HeadlessChrome User-Agent in live browser tests. Mocked e2e runs are

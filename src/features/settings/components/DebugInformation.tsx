@@ -288,7 +288,7 @@ export const DebugInformation = () => {
 
     const webUIUpdateStatus = webUIUpdateStatusRequest.data?.getWebUIUpdateStatus ?? STABLE_EMPTY_OBJECT;
     const globalUpdateStatus = globalUpdateRequest.data?.libraryUpdateStatus ?? STABLE_EMPTY_OBJECT;
-    const downloadStatus = downloadStatusRequest.data?.downloadStatus ?? STABLE_EMPTY_OBJECT;
+    const downloadStatus = downloadStatusRequest.data?.downloadStatus;
     const syncStatus = syncStatusRequest.data?.lastSyncStatus ?? STABLE_EMPTY_OBJECT;
 
     const trackers = trackersRequest.data?.trackers.nodes ?? STABLE_EMPTY_ARRAY;
@@ -372,10 +372,10 @@ export const DebugInformation = () => {
             },
             'Update Status': globalUpdateStatus.jobsInfo,
             'Download Status': {
-                State: downloadStatus.state,
+                State: downloadStatus?.state,
                 Entries: {
-                    Total: downloadStatus.queue.length,
-                    ...mapValues((items) => (items as unknown[]).length, groupBy('state', downloadStatus.queue)),
+                    Total: downloadStatus?.queue.length,
+                    ...mapValues((items) => (items as unknown[]).length, groupBy('state', downloadStatus?.queue)),
                 },
             },
             'Sync status': syncStatus,
@@ -448,7 +448,8 @@ export const DebugInformation = () => {
         sourcesRequest.loading ||
         serverSettingsRequest.loading ||
         clientSettings.loading ||
-        defaultReaderSettings.loading;
+        defaultReaderSettings.loading ||
+        downloadStatusRequest.loading;
     if (isLoading) {
         return <LoadingPlaceholder />;
     }
@@ -460,7 +461,8 @@ export const DebugInformation = () => {
         sourcesRequest.error ||
         serverSettingsRequest.error ||
         clientSettings.request.error ||
-        defaultReaderSettings.request.error;
+        defaultReaderSettings.request.error ||
+        downloadStatusRequest.error;
     if (hasError) {
         return (
             <EmptyView
@@ -502,6 +504,12 @@ export const DebugInformation = () => {
                         defaultReaderSettings.request
                             .refetch()
                             .catch(defaultPromiseErrorHandler('DebugInformation::defaultReaderSettings'));
+                    }
+
+                    if (downloadStatusRequest.error) {
+                        downloadStatusRequest
+                            .refetch()
+                            .catch(defaultPromiseErrorHandler('DebugInformation::downloadStatusRequest'));
                     }
                 }}
             />
