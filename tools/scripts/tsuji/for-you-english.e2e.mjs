@@ -107,7 +107,12 @@ const ANY_TAG_PAGES = [
     [
         // Both tags (Mana sits under Magic) and both genres (Isekai sits under Fantasy): the strongest.
         oel(9001, 'Original Double Match', [4408, 94, 39], { total_chapters: '120' }),
-        oel(9002, 'Original Magic Only', [121], { rating: 85.27 }),
+        // An English webtoon MangaBaka's language is wrong about (as for The Primal Hunter): it stays.
+        oel(9002, 'Original Magic Only', [121], {
+            rating: 85.27,
+            original_language: 'ja',
+            titles: [{ language: 'en', traits: ['official'], title: 'Original Magic Only' }],
+        }),
         oel(9003, 'Original Isekai Only', [2879], { rating: 70, total_chapters: '30' }),
         // Print volumes: MangaBaka has no chapter count.
         oel(9004, 'Original No Count', [121], { total_chapters: null }),
@@ -118,6 +123,17 @@ const ANY_TAG_PAGES = [
         HAND_JUMPER,
         oel(9013, 'Original Merged Away', [121], { merged_with: 9001 }),
         oel(9011, 'Original Adult', [121], { content_rating: 'erotica' }),
+        // Filed under English originals, first published in French (as Radiant is).
+        oel(9014, 'Original From France', [121, 94], {
+            original_language: 'fr',
+            titles: [
+                { language: 'en', traits: ['official'], title: 'Original From France' },
+                { language: 'fr', traits: ['native'], title: 'Originale de France' },
+            ],
+        }),
+        // One franchise, a series each: the stronger one is short.
+        oel(9015, 'Original Saga: The Rift', [121, 94], { total_chapters: '10' }),
+        oel(9016, 'Original Saga - The Search', [121], { rating: 70 }),
     ],
     [oel(9012, 'Original Second Page', [121], { total_chapters: '80' })],
 ];
@@ -135,6 +151,12 @@ const VISIBLE = [
     'Hand Jumper',
     'Original Top Rated',
     'Original Second Page',
+    'Original Saga: The Rift',
+];
+/** With 20+ chapters: no card without a count, and the franchise's longer comic in place of its short one. */
+const AT_TWENTY = [
+    ...VISIBLE.filter((title) => title !== 'Original No Count' && title !== 'Original Saga: The Rift'),
+    'Original Saga - The Search',
 ];
 
 const media = (id, overrides = {}) => ({
@@ -476,9 +498,19 @@ const runBrowser = async (browserName) => {
     const titles = await rowTitles();
     check(
         label(
-            '8 cards: no untitled or merged entry, none in the library or on the AniList list (both by title), no adult one',
+            '9 cards: no untitled or merged entry, none in the library or on the AniList list (both by title), no adult one',
         ),
         sameSet(titles, VISIBLE),
+        titles,
+    );
+    check(
+        label(
+            'no comic first published in another language (a miscoded English webtoon stays); one card per franchise',
+        ),
+        !titles.includes('Original From France') &&
+            titles.includes('Original Magic Only') &&
+            titles.includes('Original Saga: The Rift') &&
+            !titles.includes('Original Saga - The Search'),
         titles,
     );
     // The "Your taste" chips are in taste order: the two matched names follow it.
@@ -544,7 +576,7 @@ const runBrowser = async (browserName) => {
     );
     const stored = await page.evaluate(() =>
         Object.keys(localStorage)
-            .filter((key) => key.includes('foryou:english:v1:ejustice:'))
+            .filter((key) => key.includes('foryou:english:v2:ejustice:'))
             .map((key) => [key, localStorage.getItem(key).length]),
     );
     check(
@@ -588,15 +620,15 @@ const runBrowser = async (browserName) => {
 
     // Minimum chapters: a card without a count fails it (print volumes would fill the row otherwise).
     await withFilters(() => chaptersGroup.getByRole('button', { name: '20', exact: true }).click());
-    const atTwenty = await rowSettledOn(VISIBLE.filter((title) => title !== 'Original No Count'));
+    const atTwenty = await rowSettledOn(AT_TWENTY);
     await withFilters(() => chaptersGroup.getByRole('button', { name: '100', exact: true }).click());
     const atHundred = await rowSettledOn(['Original Double Match', 'Hand Jumper', 'Original Top Rated']);
     check(
-        label('minimum chapters: 20+ drops the card without a chapter count, 100+ keeps the three long ones'),
-        sameSet(
-            atTwenty,
-            VISIBLE.filter((title) => title !== 'Original No Count'),
-        ) && sameSet(atHundred, ['Original Double Match', 'Hand Jumper', 'Original Top Rated']),
+        label(
+            "minimum chapters: 20+ drops the card without a count and shows the franchise's longer comic, 100+ keeps the three long ones",
+        ),
+        sameSet(atTwenty, AT_TWENTY) &&
+            sameSet(atHundred, ['Original Double Match', 'Hand Jumper', 'Original Top Rated']),
         { atTwenty, atHundred },
     );
     await withFilters(() => chaptersGroup.getByRole('button', { name: 'Any', exact: true }).click());

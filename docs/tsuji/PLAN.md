@@ -14,6 +14,63 @@ Working plan for the current feature and the report of its last run. State, rule
 5. Library load: no `checkForWebUIUpdate` error in the server log and no ~10 s stall.
 6. Tests cover list parsing, hide rules, merge-on-write for `tsuji_seen`, timeout + parallel landing, sort memory.
 
+# Fix: English originals row after the phone check (branch `feat/foryou-english-originals-fixes`)
+
+**Built, not shipped.** Off `chore/docs-r3480` (`custom` r3480 plus the docs note). Waits for Cowork's live check and
+the owner's "ship". Makimono's row was checked on the owner's phone after the WebUI's shipped; the contract
+(`makimono/english-originals-row-contract.md`) gained two rules, built there as mihon `2e6094a`. Replayed against
+live MangaBaka data, both problems are in the WebUI too, though neither shows on the owner's 50 chapter minimum.
+
+Build:
+
+1. **Not really English** (`englishOriginals.ts`, `isFromAnotherLanguage` in `parseEnglishSearch`): MangaBaka files
+   some French and Russian comics under `type=oel`. A row is skipped when `original_language` is set and not `en`,
+   one of its `titles[]` has `native` in `traits` and that language, and none with `native` has `en`. Not the
+   language alone: MangaBaka says `ja` for The Primal Hunter and `id` for The Beginning After the End (32 of the
+   stored 150 were not `en`, mostly English webtoons). A wrong one with no native title still gets through.
+2. **One card per franchise** (`onePerFranchise`, called in `ForYouTab` after the hide rules and before the cut to
+   30): franchise = the title, trimmed and lowercased, up to its first ": " or " - " (hyphen, en dash or em dash with
+   a space each side); a lead under 4 characters ("Re: ...") is the whole title. The best-scored pick of a franchise
+   stays. After the hide rules, so a chapter minimum that hides the best comic shows the next one.
+3. **Cache**: `foryou:english:v2` (v1 holds the skipped comics). One refetch of the 5 searches after the update.
+
+No "via AniList" line to remove: the WebUI's cards name no source (the row says "From MangaBaka", the preview "Open
+on MangaBaka"). Adult titles were already kept out three ways (the search asks safe and suggestive only, a cache per
+adult setting, hidden again when drawn).
+
+Tests: unit (`englishOriginals.test.ts`, 4 new: the language rule both ways, the franchise rule and its short lead).
+e2e (`for-you-english.e2e.mjs`, 19 checks): the fake MangaBaka gains a comic first published in French, an English
+webtoon coded `ja` (stays), and a franchise of two whose stronger comic has 10 chapters (alone with no minimum, the
+longer one at 20+). On the r3480 build 8 checks fail.
+
+Replay on live data (2026-12-28, the default list, the WebUI's taste tags): 207 titled, 7 skipped by the language
+rule. With no chapter minimum Avatar and Korra take 3 of 30 cards, not 9. At 50+ chapters 65 can show, so the row
+stays 30.
+
+**Ranking, reported, not changed.** The live check found 16 of the owner's 30 cards "Matches Fantasy, Romance" with
+no taste tag. Cause: both genres together are worth 1.0, the weight of the strongest taste tag, and the genre search
+brings 100 titles. Replay at 50+ chapters (before the library rule):
+
+| Genres worth               | Cards on the genres alone | Cards with a taste tag |
+| -------------------------- | ------------------------- | ---------------------- |
+| 1.0 (now)                  | 17                        | 13                     |
+| 0.5                        | 10                        | 20                     |
+| 0.3                        | 1                         | 29                     |
+| 1.0, only with a taste tag | 0                         | 30                     |
+
+44 fetched titles have a taste tag and 50+ chapters, so the row stays full either way. A one-constant change
+(`GENRES_WEIGHT`); the contract and Makimono would need the same number. The owner's call.
+
+## Acceptance (Cowork, live)
+
+- English original ticked, minimum chapters Any: no Radiant, City Hall or Hero With Another Opinion in the row; at
+  most one card each for Avatar, The Last Airbender and The Legend of Korra.
+- The owner's saved minimum (50): the row is still full (30), and The Beginning After the End, unOrdinary and
+  System Universe are still in it.
+- First visit after the update: 5 `/v1/series/search?type=oel` requests and no `/v1/tags` request (the lookups are
+  stored for a week); a reload makes none.
+- The other rows, the Type rule and the hide rules as on r3480.
+
 # For You: English originals row (branch `feat/foryou-english-originals-row`)
 
 **Shipped 2026-12-28 as r3480** (`custom` at `61d6cae8`, pull request 4, with the fix in the next section, pull

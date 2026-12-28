@@ -23,7 +23,12 @@ import {
     rankForYou,
 } from '@/features/tsuji/forYou/forYouCandidates.ts';
 import { useFamilyRow } from '@/features/tsuji/forYou/useFamilyRow.ts';
-import { ENGLISH_REASONS, ENGLISH_ROW_LENGTH, passesChapterMinimum } from '@/features/tsuji/forYou/englishOriginals.ts';
+import {
+    ENGLISH_REASONS,
+    ENGLISH_ROW_LENGTH,
+    onePerFranchise,
+    passesChapterMinimum,
+} from '@/features/tsuji/forYou/englishOriginals.ts';
 import { useEnglishOriginals } from '@/features/tsuji/forYou/useEnglishOriginals.ts';
 import { readShownIds, SHOWN_PER_WEEK, writeShownIds } from '@/features/tsuji/forYou/forYouHistory.ts';
 import { useForYou } from '@/features/tsuji/forYou/useForYou.ts';
@@ -148,7 +153,7 @@ export const ForYouTab = () => {
             english.picks.map(({ media }) => media),
             listTitleIndex,
         );
-        return english.picks
+        const shown = english.picks
             .map((pick, index) => ({ ...pick, media: cards[index] }))
             .filter(
                 ({ media }) =>
@@ -160,8 +165,8 @@ export const ForYouTab = () => {
                         applyTagFilters: false,
                         getSeenState: seen.getSeenState,
                     }),
-            )
-            .slice(0, ENGLISH_ROW_LENGTH);
+            );
+        return onePerFranchise(shown).slice(0, ENGLISH_ROW_LENGTH);
     }, [data, english.picks, listTitleIndex, bestIds, filters, libraryIndex, seen.getSeenState]);
     const englishIds = useMemo(() => new Set(englishOriginals.map(({ media }) => media.id)), [englishOriginals]);
 

@@ -6,11 +6,12 @@ WebUI flavor. Current plan and last execution report: [PLAN.md](PLAN.md).
 
 ## State (2026-12-28)
 
-| Branch             | Commit                     | What                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| ------------------ | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `custom`           | `61d6cae8` (r3480, Latest) | Briefs #1-#21, MTL read-ahead, reader resume, translated drop notes, Comick unlinked entries, drop rate v6, library Play resume, Similar v2 (the Similar service first, reason lines, theme chips, refill after filters, English original type). Similar v2 shipped 2026-12-27, live check passed but for one ranking miss (open item 9). Unread badge twins shipped 2026-12-28 (r3477). For You: the English original fix and the "English originals" row shipped 2026-12-28 (r3480). |
-| `chore/docs-r3480` | this                       | Docs only: r3480 shipped. Rides along with the next ship: branch the next feature off it.                                                                                                                                                                                                                                                                                                                                                                                              |
-| `master`           | upstream                   | Untouched mirror of Suwayomi/Suwayomi-WebUI. Never push to it.                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| Branch                                | Commit                     | What                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ------------------------------------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `custom`                              | `61d6cae8` (r3480, Latest) | Briefs #1-#21, MTL read-ahead, reader resume, translated drop notes, Comick unlinked entries, drop rate v6, library Play resume, Similar v2 (the Similar service first, reason lines, theme chips, refill after filters, English original type). Similar v2 shipped 2026-12-27, live check passed but for one ranking miss (open item 9). Unread badge twins shipped 2026-12-28 (r3477). For You: the English original fix and the "English originals" row shipped 2026-12-28 (r3480). |
+| `chore/docs-r3480`                    | `de3be98f`                 | Docs only: r3480 shipped. Rides along with the next ship: branch the next feature off it.                                                                                                                                                                                                                                                                                                                                                                                              |
+| `feat/foryou-english-originals-fixes` | this                       | "English originals" row: no comic first published in another language, one card per franchise (built, waits for the live check and "ship"). Off `chore/docs-r3480`. Draft pull request against `custom`.                                                                                                                                                                                                                                                                               |
+| `master`                              | upstream                   | Untouched mirror of Suwayomi/Suwayomi-WebUI. Never push to it.                                                                                                                                                                                                                                                                                                                                                                                                                         |
 
 Server: Suwayomi-Server **v2.4.2366** (upgraded 2026-10-19 from v2.3.2243; r3401 verified on it 2026-10-20), flavor
 Custom. MangaFire is gone (library on Atsumaru, Comix, ...); 32 raw sources (KR/JP/CN) installed, linked and
@@ -20,6 +21,34 @@ Remotes: `origin` = Tsuji-Hub/Suwayomi-WebUI (public fork; GitHub now redirects 
 see Traps), `upstream` = Suwayomi/Suwayomi-WebUI. GitHub's default branch is `custom` (since 2026-12-27), so a
 fresh clone starts on it; on the repo's home page never use Sync fork, Discard commits or Contribute: they act on
 `custom` against upstream's master.
+
+## In progress: the row after the phone check (`feat/foryou-english-originals-fixes`)
+
+Built, not shipped (PLAN.md, "Fix: English originals row after the phone check"). Off `chore/docs-r3480`. Two rules
+from the revised contract, as in Makimono (mihon pull request 4, `2e6094a`):
+
+- **Not really English**: a series is skipped when it is read (`parseEnglishSearch`) if MangaBaka's
+  `original_language` is not `en`, a `titles[]` entry marked `native` has that language, and none marked `native` is
+  English. The language alone is wrong for English webtoons (`ja` for The Primal Hunter).
+- **One card per franchise** (`onePerFranchise`): after the hide rules, before the cut to 30, the best pick of each
+  franchise stays. Franchise = the title up to its first ": " or spaced dash, lowercased; a lead under 4 characters
+  is the whole title.
+
+The picks cache is `foryou:english:v2` (v1 holds the skipped comics): the first For You after the update asks
+MangaBaka's 5 searches once more; the tag lookups are still stored. The WebUI never had a "via" line on these cards.
+
+Verified on mocks: 496 unit tests (4 new), `for-you-english.e2e.mjs` (19 checks; 8 fail on the r3480 build). Replay
+on live MangaBaka data (2026-12-28, the default list): the language rule skips 7 of 207 (Radiant, Hero With Another
+Opinion, City Hall, Made of Stardust, Yukiko's Spinach, Star Wars: v. 2, The Cursed Princess Must Rewind the Clock);
+with no chapter minimum Avatar and Korra go from 9 of 30 cards to 3 (Avatar, The Last Airbender, The Legend of
+Korra); at 50+ the row is still 30 of 65 that can show. **Not checked live** (Cowork). Next: Cowork's live check,
+then the owner's "ship".
+
+**Open, the owner's call (not built):** the row leans romance because having both top genres is worth 1.0, as much
+as the strongest taste tag, so a card with no taste tag at all outranks one with a mid-weight tag. Replay at 50+
+chapters: 17 of 30 cards are there on the genres alone. With the genres worth 0.5 it is 10 of 30 (in come The Primal
+Hunter, Room of Swords, Forever After and four more with Isekai or Magic); with 0.3 it is 1 of 30. One constant
+(`GENRES_WEIGHT`), same change needed in Makimono and in the contract.
 
 ## Shipped: For You's "English originals" row (r3480)
 
@@ -41,17 +70,9 @@ Shipped on the owner's "ship" (2026-12-28) together with the fix below: `custom`
 promoted prerelease `r3480-61d6cae8` to Latest without a rebuild. Pull requests 3 and 4 closed as merged by the push.
 
 The owner's saved Type filter is Manhwa + Manhua: the row stays hidden for him until English original is ticked too
-(by design, as in Makimono). Known, not fixed here (found on Makimono's phone check, replayed on live MangaBaka data
-for the WebUI; Makimono's thread is fixing them and updating the shared contract, the WebUI ports the result as a
-new build):
-
-- MangaBaka's `oel` type holds some non-English titles (Radiant is French, Hero With Another Opinion Russian). Its
-  `original_language` field cannot filter them: it codes many English webtoons as `ja`, `id` or `ko` (32 of the
-  stored 150 are not `en`).
-- One franchise can crowd the row below a 50 chapter minimum: Avatar and Korra comics take 9 of 30 cards with no
-  minimum, 1 at 20+, 0 at 50+ (the owner's).
-- 16 of the owner's 30 cards are there on the two genres alone ("Matches Fantasy, Romance"), so the row leans
-  romance.
+(by design, as in Makimono). Found on Makimono's phone check after the ship and handled in the section above:
+non-English titles under MangaBaka's `oel` type, one franchise crowding the row below a 50 chapter minimum, and the
+row leaning romance (16 of the owner's 30 cards on the two genres alone).
 
 ## Shipped: For You and English original (r3480)
 

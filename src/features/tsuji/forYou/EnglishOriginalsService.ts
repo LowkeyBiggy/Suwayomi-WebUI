@@ -53,7 +53,7 @@ const picksKeyOf = ({
     weekKey,
     showAdult,
 }: Pick<EnglishOriginalsRequest, 'userName' | 'weekKey' | 'showAdult'>) =>
-    `foryou:english:v1:${userName.toLowerCase()}:${weekKey}:${showAdult ? 'adult' : 'safe'}`;
+    `foryou:english:v2:${userName.toLowerCase()}:${weekKey}:${showAdult ? 'adult' : 'safe'}`;
 
 const isSameNames = (a: string[], b: string[]) => a.length === b.length && a.every((name, index) => name === b[index]);
 

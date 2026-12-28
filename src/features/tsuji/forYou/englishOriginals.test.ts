@@ -14,6 +14,7 @@ import {
     getEnglishWanted,
     getTasteNames,
     listTasteNames,
+    onePerFranchise,
     parseEnglishSearch,
     passesChapterMinimum,
     scoreEnglishOriginals,
@@ -138,6 +139,9 @@ describe('English originals: what the row asks MangaBaka about', () => {
     });
 });
 
+const wanted = getEnglishWanted(getTasteNames({ Isekai: 1, Magic: 0.5 }, ['Action', 'Fantasy']), FOUND);
+const score = (rows: unknown[]) => scoreEnglishOriginals(parseEnglishSearch({ data: rows }).series, wanted);
+
 describe('English originals: reading and scoring the searches', () => {
     it('reads a search page: series with their tags, merged entries skipped, the last page known by its `next`', () => {
         const page = parseEnglishSearch({
@@ -164,9 +168,6 @@ describe('English originals: reading and scoring the searches', () => {
         expect(page.series[1].tags).toEqual([]);
         expect(parseEnglishSearch({ pagination: { next: 'https://x/?page=2' }, data: [] }).hasNextPage).toBe(true);
     });
-
-    const wanted = getEnglishWanted(getTasteNames({ Isekai: 1, Magic: 0.5 }, ['Action', 'Fantasy']), FOUND);
-    const score = (rows: unknown[]) => scoreEnglishOriginals(parseEnglishSearch({ data: rows }).series, wanted);
 
     it('scores the taste tags a series has, both genres together, and its rating; strongest first', () => {
         const picks = score([
@@ -215,6 +216,103 @@ describe('English originals: reading and scoring the searches', () => {
     it('equal scores keep the order of the searches (most popular first)', () => {
         const picks = score([seriesRow(30, 'First', [MAGIC]), seriesRow(10, 'Second', [MAGIC])]);
         expect(picks.map(({ media }) => media.id)).toEqual([-30, -10]);
+    });
+});
+
+const titled = (language: string, traits: string[]) => ({
+    language,
+    traits,
+    title: 'x',
+    note: null,
+    is_primary: true,
+});
+const titlesRead = (rows: unknown[]) => parseEnglishSearch({ data: rows }).series.map(({ series }) => series.title);
+
+describe('English originals: comics first published in another language', () => {
+    it('skips a series whose language is not English and whose only native title is in that language', () => {
+        expect(
+            titlesRead([
+                seriesRow(1, 'Radiant', [MAGIC], {
+                    original_language: 'fr',
+                    titles: [titled('en', ['official']), titled('fr', ['native']), titled('ru', [])],
+                }),
+                seriesRow(2, 'Hero With Another Opinion', [MAGIC], {
+                    original_language: 'ru',
+                    titles: [titled('en', []), titled('ru', ['native'])],
+                }),
+                seriesRow(3, 'Kept', [MAGIC], { original_language: 'en', titles: [titled('en', ['native'])] }),
+            ]),
+        ).toEqual(['Kept']);
+    });
+
+    it("keeps English webtoons MangaBaka's language is wrong about: no native title in that language", () => {
+        expect(
+            titlesRead([
+                // As MangaBaka has them (2026-12-28): "ja" and "id" on comics written in English.
+                seriesRow(1, 'The Primal Hunter', [MAGIC], {
+                    original_language: 'ja',
+                    titles: [titled('en', ['official'])],
+                }),
+                seriesRow(2, 'The Beginning After the End', [MAGIC], {
+                    original_language: 'id',
+                    titles: [titled('ko', []), titled('es', ['official'])],
+                }),
+                seriesRow(3, 'Both Native', [MAGIC], {
+                    original_language: 'fr',
+                    titles: [titled('fr', ['native']), titled('en', ['native'])],
+                }),
+                seriesRow(4, 'Native Elsewhere', [MAGIC], {
+                    original_language: 'fr',
+                    titles: [titled('de', ['native'])],
+                }),
+                seriesRow(5, 'No Language', [MAGIC], { original_language: null, titles: [titled('fr', ['native'])] }),
+                seriesRow(6, 'No Titles', [MAGIC], { original_language: 'fr' }),
+            ]),
+        ).toEqual([
+            'The Primal Hunter',
+            'The Beginning After the End',
+            'Both Native',
+            'Native Elsewhere',
+            'No Language',
+            'No Titles',
+        ]);
+    });
+});
+
+describe('English originals: one card per franchise', () => {
+    const kept = (...titles: string[]) =>
+        onePerFranchise(score(titles.map((title, index) => seriesRow(index + 1, title, [MAGIC])))).map(
+            ({ media }) => media.title?.userPreferred,
+        );
+
+    it('keeps the first pick of a franchise: the title up to ": " or a spaced dash', () => {
+        expect(
+            kept(
+                'Avatar: The Last Airbender - The Search',
+                'Avatar: The Last Airbender',
+                'AVATAR: The Last Airbender - The Rift',
+                'The Legend of Korra: Turf Wars',
+                'The Legend of Korra \u2013 Ruins of the Empire',
+                'The Legend of Korra \u2014 Patterns in Time',
+                'The Last Airbender',
+                'unOrdinary',
+            ),
+        ).toEqual([
+            'Avatar: The Last Airbender - The Search',
+            'The Legend of Korra: Turf Wars',
+            'The Last Airbender',
+            'unOrdinary',
+        ]);
+    });
+
+    it('a lead under 4 characters is no franchise, and a dash inside a word is no break', () => {
+        expect(kept('Re: Life', 'Re: Monster', 'Spider-Man', 'Spider-Gwen', 'Saga: One', 'Saga: Two')).toEqual([
+            'Re: Life',
+            'Re: Monster',
+            'Spider-Man',
+            'Spider-Gwen',
+            'Saga: One',
+        ]);
     });
 });
 

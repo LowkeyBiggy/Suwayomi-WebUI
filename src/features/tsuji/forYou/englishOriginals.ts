@@ -40,6 +40,11 @@ const FORMAT_TAGS_PATH = 'Work Info';
 /** MangaBaka's title for a series it has no title for. */
 const UNTITLED = 'unknown title';
 const SAFE_TAG_RATINGS = ['safe', 'suggestive'];
+const ENGLISH = 'en';
+/** ": " or " - " (any dash): where a franchise's name ends and one comic's own title starts. */
+const FRANCHISE_END = /: | [-\u2013\u2014] /;
+/** Shorter leads ("Re: ...") are not a franchise's name. */
+const FRANCHISE_MIN_LENGTH = 4;
 
 export type TasteNames = { tags: { name: string; weight: number }[]; genres: string[] };
 
@@ -130,12 +135,33 @@ export type EnglishSeries = {
     tags: { id: number; path: string | null }[];
 };
 
-/** One `/v1/series/search` page with each series' tags; merged entries are skipped. */
+/**
+ * MangaBaka files some comics first published in French or Russian under English originals. Its language alone
+ * can't tell them apart: it also says Japanese or Indonesian for English webtoons. The wrong ones have a native
+ * title in that language and none in English.
+ */
+const isFromAnotherLanguage = (row: Record<string, unknown>): boolean => {
+    const language = row.original_language;
+    if (typeof language !== 'string' || language === ENGLISH) {
+        return false;
+    }
+    const nativeLanguages = (Array.isArray(row.titles) ? row.titles : []).flatMap((title) =>
+        Array.isArray(title?.traits) && title.traits.includes('native') && typeof title.language === 'string'
+            ? [title.language as string]
+            : [],
+    );
+    return nativeLanguages.includes(language) && !nativeLanguages.includes(ENGLISH);
+};
+
+/**
+ * One `/v1/series/search` page with each series' tags; merged entries and comics first published in another
+ * language are skipped.
+ */
 export const parseEnglishSearch = (json: unknown): { series: EnglishSeries[]; hasNextPage: boolean } => {
     const pagination =
         json && typeof json === 'object' ? (json as { pagination?: { next?: unknown } }).pagination : null;
     const series = rowsOf(json).flatMap((row) => {
-        const parsed = (row.merged_with ?? null) === null ? parseBakaSeries(row) : null;
+        const parsed = (row.merged_with ?? null) === null && !isFromAnotherLanguage(row) ? parseBakaSeries(row) : null;
         if (!parsed) {
             return [];
         }
@@ -200,6 +226,29 @@ export const scoreEnglishOriginals = (found: EnglishSeries[], wanted: EnglishWan
             ];
         })
         .sort((a, b) => b.score - a.score);
+};
+
+/** "Avatar: The Last Airbender - The Rift" is "avatar"; a title with no such lead is its own franchise. */
+const franchiseOf = (title: string): string => {
+    const name = title.trim().toLowerCase();
+    const [lead] = name.split(FRANCHISE_END, 1);
+    return lead.length >= FRANCHISE_MIN_LENGTH ? lead : name;
+};
+
+/**
+ * The first (so the best) pick of each franchise: MangaBaka lists every Avatar comic as a series of its own, and
+ * they would take a third of the row. Runs after the hide rules, so a hidden comic does not hide its franchise.
+ */
+export const onePerFranchise = (picks: EnglishOriginal[]): EnglishOriginal[] => {
+    const franchises = new Set<string>();
+    return picks.filter(({ media }) => {
+        const franchise = franchiseOf(media.title?.userPreferred ?? '');
+        if (franchises.has(franchise)) {
+            return false;
+        }
+        franchises.add(franchise);
+        return true;
+    });
 };
 
 /**
