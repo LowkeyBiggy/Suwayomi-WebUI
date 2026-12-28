@@ -895,7 +895,10 @@ type ExtensionType {
     pkgName: String!
     repo: String @deprecated(reason: "Removed in extension api v1.6, replace with storeIndexUrl")
     storeIndexUrl: String
-    versionCode: Int! @deprecated(reason: "Type was changed to Long, will be switched back to this variable name in the future., replace with versionCodeLong")
+    versionCode: Int!
+        @deprecated(
+            reason: "Type was changed to Long, will be switched back to this variable name in the future., replace with versionCodeLong"
+        )
     versionCodeLong: LongString!
     versionName: String!
     extensionStore: ExtensionStoreType
@@ -989,7 +992,15 @@ type FetchTrackPayload {
     trackRecord: TrackRecordType!
 }
 
-union Filter = CheckBoxFilter | GroupFilter | HeaderFilter | SelectFilter | SeparatorFilter | SortFilter | TextFilter | TriStateFilter
+union Filter =
+    | CheckBoxFilter
+    | GroupFilter
+    | HeaderFilter
+    | SelectFilter
+    | SeparatorFilter
+    | SortFilter
+    | TextFilter
+    | TriStateFilter
 
 input FilterChangeInput {
     checkBoxState: Boolean
@@ -1434,7 +1445,8 @@ type Mutation {
     deleteChapterMeta(input: DeleteChapterMetaInput!): DeleteChapterMetaPayload
     deleteChapterMetas(input: DeleteChapterMetasInput!): DeleteChapterMetasPayload
     fetchChapterPages(input: FetchChapterPagesInput!): FetchChapterPagesPayload
-    fetchChapters(input: FetchChaptersInput!): FetchChaptersPayload @deprecated(reason: "Deprecated in Tachiyomix 1.6, replace with fetchMangaAndChapters")
+    fetchChapters(input: FetchChaptersInput!): FetchChaptersPayload
+        @deprecated(reason: "Deprecated in Tachiyomix 1.6, replace with fetchMangaAndChapters")
     setChapterMeta(input: SetChapterMetaInput!): SetChapterMetaPayload
     setChapterMetas(input: SetChapterMetasInput!): SetChapterMetasPayload
     updateChapter(input: UpdateChapterInput!): UpdateChapterPayload
@@ -1465,7 +1477,8 @@ type Mutation {
     pushKoSyncProgress(input: PushKoSyncProgressInput!): PushKoSyncProgressPayload
     deleteMangaMeta(input: DeleteMangaMetaInput!): DeleteMangaMetaPayload
     deleteMangaMetas(input: DeleteMangaMetasInput!): DeleteMangaMetasPayload
-    fetchManga(input: FetchMangaInput!): FetchMangaPayload @deprecated(reason: "Deprecated in Tachiyomix 1.6, replace with fetchMangaAndChapters")
+    fetchManga(input: FetchMangaInput!): FetchMangaPayload
+        @deprecated(reason: "Deprecated in Tachiyomix 1.6, replace with fetchMangaAndChapters")
     fetchMangaAndChapters(input: FetchMangaAndChaptersInput!): FetchMangaAndChaptersPayload
     setMangaMeta(input: SetMangaMetaInput!): SetMangaMetaPayload
     setMangaMetas(input: SetMangaMetasInput!): SetMangaMetasPayload
@@ -1502,7 +1515,24 @@ type Mutation {
     clearCookiesAndCache(input: ClearCookiesAndCacheInput): ClearCookiesAndCachePayload!
 }
 
-union Node = CategoryMetaType | CategoryType | ChapterMetaType | ChapterType | DownloadType | DownloadUpdate | ExtensionStoreType | ExtensionType | GlobalMetaType | MangaMetaType | MangaType | PartialSettingsType | SettingsType | SourceMetaType | SourceType | TrackRecordType | TrackerType
+union Node =
+    | CategoryMetaType
+    | CategoryType
+    | ChapterMetaType
+    | ChapterType
+    | DownloadType
+    | DownloadUpdate
+    | ExtensionStoreType
+    | ExtensionType
+    | GlobalMetaType
+    | MangaMetaType
+    | MangaType
+    | PartialSettingsType
+    | SettingsType
+    | SourceMetaType
+    | SourceType
+    | TrackRecordType
+    | TrackerType
 
 interface NodeList {
     """
@@ -1575,7 +1605,8 @@ type PartialSettingsType implements Settings {
     autoBackupIncludeManga: Boolean
     autoBackupIncludeServerSettings: Boolean
     autoBackupIncludeTracking: Boolean
-    autoDownloadAheadLimit: Int @deprecated(reason: "Replaced with autoDownloadNewChaptersLimit, replace with autoDownloadNewChaptersLimit")
+    autoDownloadAheadLimit: Int
+        @deprecated(reason: "Replaced with autoDownloadNewChaptersLimit, replace with autoDownloadNewChaptersLimit")
     autoDownloadIgnoreReUploads: Boolean
     autoDownloadNewChapters: Boolean
     autoDownloadNewChaptersLimit: Int
@@ -1599,7 +1630,10 @@ type PartialSettingsType implements Settings {
     excludeEntryWithUnreadChapters: Boolean
     excludeNotStarted: Boolean
     excludeUnreadChapters: Boolean
-    extensionRepos: [String!] @deprecated(reason: "Replaced with addExtensionStore and removeExtensionStore mutations, replace with extensionStores")
+    extensionRepos: [String!]
+        @deprecated(
+            reason: "Replaced with addExtensionStore and removeExtensionStore mutations, replace with extensionStores"
+        )
     flareSolverrAsResponseFallback: Boolean
     flareSolverrEnabled: Boolean
     flareSolverrSessionName: String
@@ -1615,14 +1649,29 @@ type PartialSettingsType implements Settings {
     jwtTokenExpiry: Duration
     kcefEnabled: Boolean
     koreaderSyncChecksumMethod: KoreaderSyncChecksumMethod
-    koreaderSyncDeviceId: String @deprecated(reason: "Moved to preference store. Is supposed to be random and gets auto generated, replace with MOVE TO PREFERENCES")
+    koreaderSyncDeviceId: String
+        @deprecated(
+            reason: "Moved to preference store. Is supposed to be random and gets auto generated, replace with MOVE TO PREFERENCES"
+        )
     koreaderSyncPercentageTolerance: Float
-    koreaderSyncServerUrl: String @deprecated(reason: "Moved to preference store. User is supposed to use a login/logout mutation, replace with MOVE TO PREFERENCES")
-    koreaderSyncStrategy: KoreaderSyncLegacyStrategy @deprecated(reason: "Replaced with koreaderSyncStrategyForward and koreaderSyncStrategyBackward, replace with koreaderSyncStrategyForward, koreaderSyncStrategyBackward")
+    koreaderSyncServerUrl: String
+        @deprecated(
+            reason: "Moved to preference store. User is supposed to use a login/logout mutation, replace with MOVE TO PREFERENCES"
+        )
+    koreaderSyncStrategy: KoreaderSyncLegacyStrategy
+        @deprecated(
+            reason: "Replaced with koreaderSyncStrategyForward and koreaderSyncStrategyBackward, replace with koreaderSyncStrategyForward, koreaderSyncStrategyBackward"
+        )
     koreaderSyncStrategyBackward: KoreaderSyncConflictStrategy
     koreaderSyncStrategyForward: KoreaderSyncConflictStrategy
-    koreaderSyncUserkey: String @deprecated(reason: "Moved to preference store. User is supposed to use a login/logout mutation, replace with MOVE TO PREFERENCES")
-    koreaderSyncUsername: String @deprecated(reason: "Moved to preference store. User is supposed to use a login/logout mutation, replace with MOVE TO PREFERENCES")
+    koreaderSyncUserkey: String
+        @deprecated(
+            reason: "Moved to preference store. User is supposed to use a login/logout mutation, replace with MOVE TO PREFERENCES"
+        )
+    koreaderSyncUsername: String
+        @deprecated(
+            reason: "Moved to preference store. User is supposed to use a login/logout mutation, replace with MOVE TO PREFERENCES"
+        )
     localSourcePath: String
     maxLogFileSize: String
     maxLogFiles: Int
@@ -1674,7 +1723,8 @@ input PartialSettingsTypeInput {
     autoBackupIncludeManga: Boolean
     autoBackupIncludeServerSettings: Boolean
     autoBackupIncludeTracking: Boolean
-    autoDownloadAheadLimit: Int @deprecated(reason: "Replaced with autoDownloadNewChaptersLimit, replace with autoDownloadNewChaptersLimit")
+    autoDownloadAheadLimit: Int
+        @deprecated(reason: "Replaced with autoDownloadNewChaptersLimit, replace with autoDownloadNewChaptersLimit")
     autoDownloadIgnoreReUploads: Boolean
     autoDownloadNewChapters: Boolean
     autoDownloadNewChaptersLimit: Int
@@ -1698,7 +1748,10 @@ input PartialSettingsTypeInput {
     excludeEntryWithUnreadChapters: Boolean
     excludeNotStarted: Boolean
     excludeUnreadChapters: Boolean
-    extensionRepos: [String!] @deprecated(reason: "Replaced with addExtensionStore and removeExtensionStore mutations, replace with extensionStores")
+    extensionRepos: [String!]
+        @deprecated(
+            reason: "Replaced with addExtensionStore and removeExtensionStore mutations, replace with extensionStores"
+        )
     flareSolverrAsResponseFallback: Boolean
     flareSolverrEnabled: Boolean
     flareSolverrSessionName: String
@@ -1714,14 +1767,29 @@ input PartialSettingsTypeInput {
     jwtTokenExpiry: Duration
     kcefEnabled: Boolean
     koreaderSyncChecksumMethod: KoreaderSyncChecksumMethod
-    koreaderSyncDeviceId: String @deprecated(reason: "Moved to preference store. Is supposed to be random and gets auto generated, replace with MOVE TO PREFERENCES")
+    koreaderSyncDeviceId: String
+        @deprecated(
+            reason: "Moved to preference store. Is supposed to be random and gets auto generated, replace with MOVE TO PREFERENCES"
+        )
     koreaderSyncPercentageTolerance: Float
-    koreaderSyncServerUrl: String @deprecated(reason: "Moved to preference store. User is supposed to use a login/logout mutation, replace with MOVE TO PREFERENCES")
-    koreaderSyncStrategy: KoreaderSyncLegacyStrategy @deprecated(reason: "Replaced with koreaderSyncStrategyForward and koreaderSyncStrategyBackward, replace with koreaderSyncStrategyForward, koreaderSyncStrategyBackward")
+    koreaderSyncServerUrl: String
+        @deprecated(
+            reason: "Moved to preference store. User is supposed to use a login/logout mutation, replace with MOVE TO PREFERENCES"
+        )
+    koreaderSyncStrategy: KoreaderSyncLegacyStrategy
+        @deprecated(
+            reason: "Replaced with koreaderSyncStrategyForward and koreaderSyncStrategyBackward, replace with koreaderSyncStrategyForward, koreaderSyncStrategyBackward"
+        )
     koreaderSyncStrategyBackward: KoreaderSyncConflictStrategy
     koreaderSyncStrategyForward: KoreaderSyncConflictStrategy
-    koreaderSyncUserkey: String @deprecated(reason: "Moved to preference store. User is supposed to use a login/logout mutation, replace with MOVE TO PREFERENCES")
-    koreaderSyncUsername: String @deprecated(reason: "Moved to preference store. User is supposed to use a login/logout mutation, replace with MOVE TO PREFERENCES")
+    koreaderSyncUserkey: String
+        @deprecated(
+            reason: "Moved to preference store. User is supposed to use a login/logout mutation, replace with MOVE TO PREFERENCES"
+        )
+    koreaderSyncUsername: String
+        @deprecated(
+            reason: "Moved to preference store. User is supposed to use a login/logout mutation, replace with MOVE TO PREFERENCES"
+        )
     localSourcePath: String
     maxLogFileSize: String
     maxLogFiles: Int
@@ -1769,7 +1837,12 @@ type PlatformInfo {
     os: OSInfo!
 }
 
-union Preference = CheckBoxPreference | EditTextPreference | ListPreference | MultiSelectListPreference | SwitchPreference
+union Preference =
+    | CheckBoxPreference
+    | EditTextPreference
+    | ListPreference
+    | MultiSelectListPreference
+    | SwitchPreference
 
 input PullKoSyncProgressInput {
     chapterId: Int!
@@ -1796,15 +1869,57 @@ type PushKoSyncProgressPayload {
 type Query {
     restoreStatus(id: String!): BackupRestoreStatus
     validateBackup(input: ValidateBackupInput!): ValidateBackupResult!
-    categories(condition: CategoryConditionInput, filter: CategoryFilterInput, orderBy: CategoryOrderBy @deprecated(reason: "Replaced with order, replace with order"), orderByType: SortOrder @deprecated(reason: "Replaced with order, replace with order"), order: [CategoryOrderInput!], before: Cursor, after: Cursor, first: Int, last: Int, offset: Int): CategoryNodeList!
+    categories(
+        condition: CategoryConditionInput
+        filter: CategoryFilterInput
+        orderBy: CategoryOrderBy @deprecated(reason: "Replaced with order, replace with order")
+        orderByType: SortOrder @deprecated(reason: "Replaced with order, replace with order")
+        order: [CategoryOrderInput!]
+        before: Cursor
+        after: Cursor
+        first: Int
+        last: Int
+        offset: Int
+    ): CategoryNodeList!
     category(id: Int!): CategoryType!
     chapter(id: Int!): ChapterType!
-    chapters(condition: ChapterConditionInput, filter: ChapterFilterInput, orderBy: ChapterOrderBy @deprecated(reason: "Replaced with order, replace with order"), orderByType: SortOrder @deprecated(reason: "Replaced with order, replace with order"), order: [ChapterOrderInput!], before: Cursor, after: Cursor, first: Int, last: Int, offset: Int): ChapterNodeList!
+    chapters(
+        condition: ChapterConditionInput
+        filter: ChapterFilterInput
+        orderBy: ChapterOrderBy @deprecated(reason: "Replaced with order, replace with order")
+        orderByType: SortOrder @deprecated(reason: "Replaced with order, replace with order")
+        order: [ChapterOrderInput!]
+        before: Cursor
+        after: Cursor
+        first: Int
+        last: Int
+        offset: Int
+    ): ChapterNodeList!
     downloadStatus: DownloadStatus!
     extension(pkgName: String!): ExtensionType!
-    extensions(condition: ExtensionConditionInput, filter: ExtensionFilterInput, orderBy: ExtensionOrderBy @deprecated(reason: "Replaced with order, replace with order"), orderByType: SortOrder @deprecated(reason: "Replaced with order, replace with order"), order: [ExtensionOrderInput!], before: Cursor, after: Cursor, first: Int, last: Int, offset: Int): ExtensionNodeList!
+    extensions(
+        condition: ExtensionConditionInput
+        filter: ExtensionFilterInput
+        orderBy: ExtensionOrderBy @deprecated(reason: "Replaced with order, replace with order")
+        orderByType: SortOrder @deprecated(reason: "Replaced with order, replace with order")
+        order: [ExtensionOrderInput!]
+        before: Cursor
+        after: Cursor
+        first: Int
+        last: Int
+        offset: Int
+    ): ExtensionNodeList!
     extensionStore(indexUrl: String!): ExtensionStoreType!
-    extensionStores(condition: ExtensionStoreConditionInput, filter: ExtensionStoreFilterInput, order: [ExtensionStoreOrderInput!], before: Cursor, after: Cursor, first: Int, last: Int, offset: Int): ExtensionStoreNodeList!
+    extensionStores(
+        condition: ExtensionStoreConditionInput
+        filter: ExtensionStoreFilterInput
+        order: [ExtensionStoreOrderInput!]
+        before: Cursor
+        after: Cursor
+        first: Int
+        last: Int
+        offset: Int
+    ): ExtensionStoreNodeList!
     aboutServer: AboutServerPayload!
     aboutWebUI: AboutWebUI!
     checkForServerUpdates: [CheckForServerUpdatesPayload!]!
@@ -1812,21 +1927,76 @@ type Query {
     getWebUIUpdateStatus: WebUIUpdateStatus!
     koSyncStatus: KoSyncStatusPayload!
     manga(id: Int!): MangaType!
-    mangas(condition: MangaConditionInput, filter: MangaFilterInput, orderBy: MangaOrderBy @deprecated(reason: "Replaced with order, replace with order"), orderByType: SortOrder @deprecated(reason: "Replaced with order, replace with order"), order: [MangaOrderInput!], before: Cursor, after: Cursor, first: Int, last: Int, offset: Int): MangaNodeList!
+    mangas(
+        condition: MangaConditionInput
+        filter: MangaFilterInput
+        orderBy: MangaOrderBy @deprecated(reason: "Replaced with order, replace with order")
+        orderByType: SortOrder @deprecated(reason: "Replaced with order, replace with order")
+        order: [MangaOrderInput!]
+        before: Cursor
+        after: Cursor
+        first: Int
+        last: Int
+        offset: Int
+    ): MangaNodeList!
     meta(key: String!): GlobalMetaType!
-    metas(condition: MetaConditionInput, filter: MetaFilterInput, orderBy: MetaOrderBy @deprecated(reason: "Replaced with order, replace with order"), orderByType: SortOrder @deprecated(reason: "Replaced with order, replace with order"), order: [MetaOrderInput!], before: Cursor, after: Cursor, first: Int, last: Int, offset: Int): GlobalMetaNodeList!
+    metas(
+        condition: MetaConditionInput
+        filter: MetaFilterInput
+        orderBy: MetaOrderBy @deprecated(reason: "Replaced with order, replace with order")
+        orderByType: SortOrder @deprecated(reason: "Replaced with order, replace with order")
+        order: [MetaOrderInput!]
+        before: Cursor
+        after: Cursor
+        first: Int
+        last: Int
+        offset: Int
+    ): GlobalMetaNodeList!
     settings: SettingsType!
     source(id: LongString!): SourceType!
-    sources(condition: SourceConditionInput, filter: SourceFilterInput, orderBy: SourceOrderBy @deprecated(reason: "Replaced with order, replace with order"), orderByType: SortOrder @deprecated(reason: "Replaced with order, replace with order"), order: [SourceOrderInput!], before: Cursor, after: Cursor, first: Int, last: Int, offset: Int): SourceNodeList!
+    sources(
+        condition: SourceConditionInput
+        filter: SourceFilterInput
+        orderBy: SourceOrderBy @deprecated(reason: "Replaced with order, replace with order")
+        orderByType: SortOrder @deprecated(reason: "Replaced with order, replace with order")
+        order: [SourceOrderInput!]
+        before: Cursor
+        after: Cursor
+        first: Int
+        last: Int
+        offset: Int
+    ): SourceNodeList!
     lastSyncStatus: SyncStatus
     searchTracker(input: SearchTrackerInput!): SearchTrackerPayload!
     trackRecord(id: Int!): TrackRecordType!
-    trackRecords(condition: TrackRecordConditionInput, filter: TrackRecordFilterInput, orderBy: TrackRecordOrderBy @deprecated(reason: "Replaced with order, replace with order"), orderByType: SortOrder @deprecated(reason: "Replaced with order, replace with order"), order: [TrackRecordOrderInput!], before: Cursor, after: Cursor, first: Int, last: Int, offset: Int): TrackRecordNodeList!
+    trackRecords(
+        condition: TrackRecordConditionInput
+        filter: TrackRecordFilterInput
+        orderBy: TrackRecordOrderBy @deprecated(reason: "Replaced with order, replace with order")
+        orderByType: SortOrder @deprecated(reason: "Replaced with order, replace with order")
+        order: [TrackRecordOrderInput!]
+        before: Cursor
+        after: Cursor
+        first: Int
+        last: Int
+        offset: Int
+    ): TrackRecordNodeList!
     tracker(id: Int!): TrackerType!
-    trackers(condition: TrackerConditionInput, orderBy: TrackerOrderBy @deprecated(reason: "Replaced with order, replace with order"), orderByType: SortOrder @deprecated(reason: "Replaced with order, replace with order"), order: [TrackerOrderInput!], before: Cursor, after: Cursor, first: Int, last: Int, offset: Int): TrackerNodeList!
+    trackers(
+        condition: TrackerConditionInput
+        orderBy: TrackerOrderBy @deprecated(reason: "Replaced with order, replace with order")
+        orderByType: SortOrder @deprecated(reason: "Replaced with order, replace with order")
+        order: [TrackerOrderInput!]
+        before: Cursor
+        after: Cursor
+        first: Int
+        last: Int
+        offset: Int
+    ): TrackerNodeList!
     lastUpdateTimestamp: LastUpdateTimestampPayload!
     libraryUpdateStatus: LibraryUpdateStatus!
-    updateStatus: UpdateStatus! @deprecated(reason: "Replaced with libraryUpdateStatus, replace with libraryUpdateStatus")
+    updateStatus: UpdateStatus!
+        @deprecated(reason: "Replaced with libraryUpdateStatus, replace with libraryUpdateStatus")
 }
 
 input RefreshTokenInput {
@@ -2050,7 +2220,8 @@ interface Settings {
     autoBackupIncludeManga: Boolean
     autoBackupIncludeServerSettings: Boolean
     autoBackupIncludeTracking: Boolean
-    autoDownloadAheadLimit: Int @deprecated(reason: "Replaced with autoDownloadNewChaptersLimit, replace with autoDownloadNewChaptersLimit")
+    autoDownloadAheadLimit: Int
+        @deprecated(reason: "Replaced with autoDownloadNewChaptersLimit, replace with autoDownloadNewChaptersLimit")
     autoDownloadIgnoreReUploads: Boolean
     autoDownloadNewChapters: Boolean
     autoDownloadNewChaptersLimit: Int
@@ -2074,7 +2245,10 @@ interface Settings {
     excludeEntryWithUnreadChapters: Boolean
     excludeNotStarted: Boolean
     excludeUnreadChapters: Boolean
-    extensionRepos: [String!] @deprecated(reason: "Replaced with addExtensionStore and removeExtensionStore mutations, replace with extensionStores")
+    extensionRepos: [String!]
+        @deprecated(
+            reason: "Replaced with addExtensionStore and removeExtensionStore mutations, replace with extensionStores"
+        )
     flareSolverrAsResponseFallback: Boolean
     flareSolverrEnabled: Boolean
     flareSolverrSessionName: String
@@ -2090,14 +2264,29 @@ interface Settings {
     jwtTokenExpiry: Duration
     kcefEnabled: Boolean
     koreaderSyncChecksumMethod: KoreaderSyncChecksumMethod
-    koreaderSyncDeviceId: String @deprecated(reason: "Moved to preference store. Is supposed to be random and gets auto generated, replace with MOVE TO PREFERENCES")
+    koreaderSyncDeviceId: String
+        @deprecated(
+            reason: "Moved to preference store. Is supposed to be random and gets auto generated, replace with MOVE TO PREFERENCES"
+        )
     koreaderSyncPercentageTolerance: Float
-    koreaderSyncServerUrl: String @deprecated(reason: "Moved to preference store. User is supposed to use a login/logout mutation, replace with MOVE TO PREFERENCES")
-    koreaderSyncStrategy: KoreaderSyncLegacyStrategy @deprecated(reason: "Replaced with koreaderSyncStrategyForward and koreaderSyncStrategyBackward, replace with koreaderSyncStrategyForward, koreaderSyncStrategyBackward")
+    koreaderSyncServerUrl: String
+        @deprecated(
+            reason: "Moved to preference store. User is supposed to use a login/logout mutation, replace with MOVE TO PREFERENCES"
+        )
+    koreaderSyncStrategy: KoreaderSyncLegacyStrategy
+        @deprecated(
+            reason: "Replaced with koreaderSyncStrategyForward and koreaderSyncStrategyBackward, replace with koreaderSyncStrategyForward, koreaderSyncStrategyBackward"
+        )
     koreaderSyncStrategyBackward: KoreaderSyncConflictStrategy
     koreaderSyncStrategyForward: KoreaderSyncConflictStrategy
-    koreaderSyncUserkey: String @deprecated(reason: "Moved to preference store. User is supposed to use a login/logout mutation, replace with MOVE TO PREFERENCES")
-    koreaderSyncUsername: String @deprecated(reason: "Moved to preference store. User is supposed to use a login/logout mutation, replace with MOVE TO PREFERENCES")
+    koreaderSyncUserkey: String
+        @deprecated(
+            reason: "Moved to preference store. User is supposed to use a login/logout mutation, replace with MOVE TO PREFERENCES"
+        )
+    koreaderSyncUsername: String
+        @deprecated(
+            reason: "Moved to preference store. User is supposed to use a login/logout mutation, replace with MOVE TO PREFERENCES"
+        )
     localSourcePath: String
     maxLogFileSize: String
     maxLogFiles: Int
@@ -2191,7 +2380,8 @@ type SettingsType implements Settings {
     autoBackupIncludeManga: Boolean!
     autoBackupIncludeServerSettings: Boolean!
     autoBackupIncludeTracking: Boolean!
-    autoDownloadAheadLimit: Int! @deprecated(reason: "Replaced with autoDownloadNewChaptersLimit, replace with autoDownloadNewChaptersLimit")
+    autoDownloadAheadLimit: Int!
+        @deprecated(reason: "Replaced with autoDownloadNewChaptersLimit, replace with autoDownloadNewChaptersLimit")
     autoDownloadIgnoreReUploads: Boolean!
     autoDownloadNewChapters: Boolean!
     autoDownloadNewChaptersLimit: Int!
@@ -2215,7 +2405,10 @@ type SettingsType implements Settings {
     excludeEntryWithUnreadChapters: Boolean!
     excludeNotStarted: Boolean!
     excludeUnreadChapters: Boolean!
-    extensionRepos: [String!]! @deprecated(reason: "Replaced with addExtensionStore and removeExtensionStore mutations, replace with extensionStores")
+    extensionRepos: [String!]!
+        @deprecated(
+            reason: "Replaced with addExtensionStore and removeExtensionStore mutations, replace with extensionStores"
+        )
     flareSolverrAsResponseFallback: Boolean!
     flareSolverrEnabled: Boolean!
     flareSolverrSessionName: String!
@@ -2231,14 +2424,29 @@ type SettingsType implements Settings {
     jwtTokenExpiry: Duration!
     kcefEnabled: Boolean!
     koreaderSyncChecksumMethod: KoreaderSyncChecksumMethod!
-    koreaderSyncDeviceId: String! @deprecated(reason: "Moved to preference store. Is supposed to be random and gets auto generated, replace with MOVE TO PREFERENCES")
+    koreaderSyncDeviceId: String!
+        @deprecated(
+            reason: "Moved to preference store. Is supposed to be random and gets auto generated, replace with MOVE TO PREFERENCES"
+        )
     koreaderSyncPercentageTolerance: Float!
-    koreaderSyncServerUrl: String! @deprecated(reason: "Moved to preference store. User is supposed to use a login/logout mutation, replace with MOVE TO PREFERENCES")
-    koreaderSyncStrategy: KoreaderSyncLegacyStrategy! @deprecated(reason: "Replaced with koreaderSyncStrategyForward and koreaderSyncStrategyBackward, replace with koreaderSyncStrategyForward, koreaderSyncStrategyBackward")
+    koreaderSyncServerUrl: String!
+        @deprecated(
+            reason: "Moved to preference store. User is supposed to use a login/logout mutation, replace with MOVE TO PREFERENCES"
+        )
+    koreaderSyncStrategy: KoreaderSyncLegacyStrategy!
+        @deprecated(
+            reason: "Replaced with koreaderSyncStrategyForward and koreaderSyncStrategyBackward, replace with koreaderSyncStrategyForward, koreaderSyncStrategyBackward"
+        )
     koreaderSyncStrategyBackward: KoreaderSyncConflictStrategy!
     koreaderSyncStrategyForward: KoreaderSyncConflictStrategy!
-    koreaderSyncUserkey: String! @deprecated(reason: "Moved to preference store. User is supposed to use a login/logout mutation, replace with MOVE TO PREFERENCES")
-    koreaderSyncUsername: String! @deprecated(reason: "Moved to preference store. User is supposed to use a login/logout mutation, replace with MOVE TO PREFERENCES")
+    koreaderSyncUserkey: String!
+        @deprecated(
+            reason: "Moved to preference store. User is supposed to use a login/logout mutation, replace with MOVE TO PREFERENCES"
+        )
+    koreaderSyncUsername: String!
+        @deprecated(
+            reason: "Moved to preference store. User is supposed to use a login/logout mutation, replace with MOVE TO PREFERENCES"
+        )
     localSourcePath: String!
     maxLogFileSize: String!
     maxLogFiles: Int!
@@ -2307,7 +2515,8 @@ input SortSelectionInput {
 input SourceConditionInput {
     contentWarning: ContentWarning
     id: LongString
-    isNsfw: Boolean @deprecated(reason: "replace with contentWarning == ContentRating.MIXED, replace with contentWarning")
+    isNsfw: Boolean
+        @deprecated(reason: "replace with contentWarning == ContentRating.MIXED, replace with contentWarning")
     lang: String
     name: String
 }
@@ -2497,7 +2706,8 @@ input StringFilterInput {
 }
 
 type Subscription {
-    downloadChanged: DownloadStatus! @deprecated(reason: "Replaced with downloadStatusChanged, replace with downloadStatusChanged(input)")
+    downloadChanged: DownloadStatus!
+        @deprecated(reason: "Replaced with downloadStatusChanged, replace with downloadStatusChanged(input)")
     downloadStatusChanged(input: DownloadChangedInput!): DownloadUpdates!
     webUIUpdateStatusChange: WebUIUpdateStatus!
     syncStatusChanged: SyncStatus!

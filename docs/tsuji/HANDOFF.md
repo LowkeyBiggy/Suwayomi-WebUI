@@ -206,7 +206,9 @@ pnpm i18n:extract          # en.po only
 
 Offline codegen was byte-identical to live codegen against v2.3.2243 (run `oxfmt --write` on the three generated
 files afterwards, as the commit hook would). Refresh `docs/tsuji/schema.graphql` from the server's introspection when
-the server is upgraded (and keep custom-scalar descriptions out of it, or the generated comments drift). The snapshot
+the server is upgraded (and keep custom-scalar descriptions out of it, or the generated comments drift), then run
+`oxfmt` on it: unformatted, it fails `pnpm format:check` and with it upstream's pull request check (formatting it
+changes no generated type). The snapshot
 is v2.4.2366's (dumped from the LAN by Cowork, `420a79ea`; cloud sessions can't reach the server); its codegen only
 added types (platform / JVM info, cookie clearing, download reorder, deprecations), no fork code changed.
 
