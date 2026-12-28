@@ -6,12 +6,11 @@ WebUI flavor. Current plan and last execution report: [PLAN.md](PLAN.md).
 
 ## State (2026-12-28)
 
-| Branch             | Commit                     | What                                                                                                                                                                           |
-| ------------------ | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `custom`           | `50901b95` (r3464, Latest) | Briefs #1-#21, MTL read-ahead, reader resume, translated drop notes, Comick unlinked entries, drop rate v6, library Play resume. Shipped 2026-11-02, accepted live 2026-11-03. |
-| `chore/docs-r3464` | `a5047ffe`                 | Docs only: r3464 shipped and accepted. Already the base of `feat/similar-v2`, so it ships with it.                                                                             |
-| `feat/similar-v2`  | r3473 `e2b20d98` + fixes   | **In progress:** Similar v2 (below). r3473 is live on the server since 2026-12-27 (not shipped); the fix build for its three live findings is on this branch.                  |
-| `master`           | upstream                   | Untouched mirror of Suwayomi/Suwayomi-WebUI. Never push to it.                                                                                                                 |
+| Branch             | Commit                     | What                                                                                                                                                                                                                                                                                                                           |
+| ------------------ | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `custom`           | `fbfe2c6a` (r3475, Latest) | Briefs #1-#21, MTL read-ahead, reader resume, translated drop notes, Comick unlinked entries, drop rate v6, library Play resume, Similar v2 (the Similar service first, reason lines, theme chips, refill after filters, English original type). Shipped 2026-12-27, live check passed but for one ranking miss (open item 9). |
+| `chore/docs-r3475` | this                       | Docs only: r3475 shipped. Rides along with the next ship: branch the next feature off it.                                                                                                                                                                                                                                      |
+| `master`           | upstream                   | Untouched mirror of Suwayomi/Suwayomi-WebUI. Never push to it.                                                                                                                                                                                                                                                                 |
 
 Server: Suwayomi-Server **v2.4.2366** (upgraded 2026-10-19 from v2.3.2243; r3401 verified on it 2026-10-20), flavor
 Custom. MangaFire is gone (library on Atsumaru, Comix, ...); 32 raw sources (KR/JP/CN) installed, linked and
@@ -20,7 +19,7 @@ optional: the owner reads on the desktop / projector only.
 Remotes: `origin` = Tsuji-Hub/Suwayomi-WebUI (public fork; GitHub now redirects it to LowkeyBiggy/Suwayomi-WebUI,
 see Traps), `upstream` = Suwayomi/Suwayomi-WebUI.
 
-## In progress: Similar v2 (`feat/similar-v2`)
+## Shipped: Similar v2 (r3475)
 
 Brief and acceptance list: PLAN.md, "Similar v2". Similar asks the private Similar service on the relay
 (`/similar/v1/`) first and falls back to the old pipeline silently. Code: `src/features/tsuji/similar/v2/`.
@@ -37,16 +36,16 @@ Brief and acceptance list: PLAN.md, "Similar v2". Similar asks the private Simil
 | 7. "Data: MangaBaka" in Similar's header + attribution on About                        | Done  |
 | 8. No new address (relay base reused)                                                  | Done  |
 
-Verified: `pnpm test:tsuji` (466), all 18 e2e scripts in Chromium (`similar-v2.e2e.mjs` covers acceptance 3, 5, 6, 7,
-8, 9 against a fake service; `similar-v2-fixes.e2e.mjs` the three r3473 findings). Live (Cowork, r3473, 2026-12-27):
-acceptance 1, 2a, 5, 6, 8, 9 pass; 2b, 3, 4, 7 partial on the owner's saved filters, which gave the three findings.
-**Not verified:** Firefox locally (CI runs it), and the fix build against the real service: that the service takes
-`n=60` on every call, and acceptance 2, 3, 4, 7 again (PLAN.md, "Fix build after the r3473 live check").
+Verified: `pnpm test:tsuji` (466), all 18 e2e scripts in Chromium and Firefox on CI (`similar-v2.e2e.mjs` covers
+acceptance 3, 5, 6, 7, 8, 9 against a fake service; `similar-v2-fixes.e2e.mjs` the three r3473 findings). Live (Cowork,
+r3475, 2026-12-27, the owner's saved filters, Best match sort): the service takes `n=60` on by-anilist, by-title and
+with `chip=`; rails fill to 24; no retry loop with the service up or stopped; English original brings Hand Jumper
+back; the order follows the service's; /about loads cold. One miss: Shadow System (open item 9). **Not checked
+live:** the rail in the owner's default sort (Top rated), a real id save for a title without an id, a library title
+without an AniList id, the phone layout.
 
-Next steps:
-
-1. Report the fix build's prerelease tag and sha256 from CI on `feat/similar-v2`.
-2. Cowork redeploys and reruns acceptance 2, 3, 4 and 7; "ship" on the owner's word.
+Shipped on the owner's "ship" (2026-12-27): `custom` fast-forwarded to `fbfe2c6a`, CI promoted prerelease
+`r3475-fbfe2c6a` to Latest without a rebuild. Pull request 1 closed as merged by the push.
 
 Open questions for the owner (current behaviour in brackets): clicking a card runs Find to read (the MangaBaka page is
 in the preview); the card score is MangaBaka's rating (one scale for every card); by-title sends `type` only when the
@@ -59,7 +58,7 @@ series' genres say Manhwa / Webtoon / Manhua / OEL / Manga.
    "Fix: webtoon resume lands short". r3388/r3389 came from a second thread; this thread owns the fork.
 2. **For You: done** (r3391, verified live 2026-09-28 against real AniList: 3 calls, all 200, the 4-seed batch
    without retry; 0 calls on reload; no started/completed/dropped titles in the top picks). PLAN.md, "Brief #3".
-3. The server runs r3464 (briefs #4-#21, MTL read-ahead fix, translated drop notes, Comick unlinked entries, drop rate v6, library Play resume). Cowork's Discord chapter pings are off since the bell shipped. Older note: release `r3383-eb23a8e3` has a stale sha256 in its notes (its
+3. The server runs r3475 (briefs #4-#21, MTL read-ahead fix, translated drop notes, Comick unlinked entries, drop rate v6, library Play resume, Similar v2). Cowork's Discord chapter pings are off since the bell shipped. Older note: release `r3383-eb23a8e3` has a stale sha256 in its notes (its
    `.sha256` asset is right); the workflow no longer rebuilds an existing tag.
 4. Brief #4: **duplicate chapters** shipped 2026-10-15 (r3392 on `custom`; PLAN.md, "Brief #4").
 5. **Parked (owner: low priority):** paged reading modes follow the route state on F5 and have no in-page offset;
@@ -80,6 +79,12 @@ series' genres say Manhwa / Webtoon / Manhua / OEL / Manga.
 8. External APIs: Jikan (MAL) returned 504 through 2026-09-24/25 (Similar degrades to AniList-only). AniList runs
    in a degraded mode (30 req/min; latency 0.3-10 s; TRENDING_DESC / START_DATE_DESC and `format_not_in` /
    `isAdult` intermittently return empty pages). The client handles all of it; see PLAN.md.
+9. **Similar v2, Shadow System theme count (open, from the r3475 live check):** on the owner's saved filters (hide
+   library, hide AniList list, Manhwa + Manhua, 50+ chapters) Shadow System (AniList 205175) shows 24 cards but only
+   8 of the first 12 are System titles (the brief wants 10+). The filters remove 12 of the service's first 36, 5 of
+   them System titles under 50 chapters, and the refill keeps the service's order, so Hunter titles at service
+   positions 15, 17, 19 and 21 move up. No cards are missing: it is a ranking question (service side) or a
+   chapter-floor question (the owner's filter), not a WebUI bug. Decide with the owner before changing anything.
 
 ## Rules (non-negotiable)
 

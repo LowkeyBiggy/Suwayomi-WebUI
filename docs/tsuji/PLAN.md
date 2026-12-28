@@ -108,6 +108,17 @@ that works stores the id. On r3473's build 8 of its 13 checks fail.
 - A series without a saved AniList id with writes blocked: no repeating requests, a rail on screen.
 - Network: the theme call is now `n=60&chip=`, and a rail makes two AniList details requests.
 
+**Shipped** as r3475-fbfe2c6a (2026-12-27, `custom` fast-forwarded, the prerelease promoted to Latest). **Cowork live
+check** (r3475, the owner's saved filters, Best match sort): `n=60` accepted on all three call types (200, 60 unique
+items); Doctor's Rebirth 24 cards, 12 of 12 on theme; Super Villain System 24 cards, 12 of 12; The Game That I Came
+From 24 cards (was 10), 12 of 12; Eternal Club "Time Manipulation" 18 cards, 19 with English original ticked (Hand
+Jumper is card 6); order follows the service on 8 views; retry loop gone (service up: 1 by-title call in 30 s;
+service stopped: 1 by-title, 1 title search, 1 by-id, 1 save attempt, no repeats, rail on screen); 1 service call per
+rail, 1 more per chip, 2 details requests; /about cold 3 times without an error. **One miss, shipped as a follow-up:**
+Shadow System (205175) has 24 cards (was 14) but 8 of the first 12 are System titles: the owner's filters remove 12
+of the service's first 36 and the refill keeps the service's order (HANDOFF.md, open item 9). Not checked live: the
+Top rated sort, a real id save for a title without an id, the phone layout.
+
 # Fix: library Play button ignores the twin-aware resume (branch `feat/library-play-resume`)
 
 **Shipped** as r3464-50901b95 (2026-11-02). Off `custom` (r3461). **Cowork live check: accepted** (2026-11-03): The
