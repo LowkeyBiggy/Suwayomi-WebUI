@@ -18,6 +18,7 @@ import {
     parseRecFilters,
     passesFilters,
     sortRecs,
+    withoutEnglishOriginal,
 } from '@/features/tsuji/recs/filters.ts';
 import type { ScoredCandidate } from '@/features/tsuji/recs/rank.ts';
 import { OEL_COUNTRY } from '@/features/tsuji/recs/media.ts';
@@ -138,6 +139,23 @@ describe('passesFilters', () => {
         expect(passes(media({ countryOfOrigin: 'JP' }), { types: ['MANHWA'] })).toBe(false);
         expect(passes(media({ countryOfOrigin: OEL_COUNTRY }), { types: ['MANHWA', 'MANHUA'] })).toBe(false);
         expect(passes(media({ countryOfOrigin: OEL_COUNTRY }), { types: ['MANHWA', 'OEL'] })).toBe(true);
+    });
+
+    it('rows without English originals skip that type: ticked alone it no longer empties them', () => {
+        const only = { ...DEFAULT_REC_FILTERS, types: ['OEL' as const] };
+        expect(passes(media({ countryOfOrigin: 'KR' }), only)).toBe(false);
+        expect(withoutEnglishOriginal(only).types).toEqual([]);
+        expect(passes(media({ countryOfOrigin: 'KR' }), withoutEnglishOriginal(only))).toBe(true);
+
+        const withManhwa = withoutEnglishOriginal({ ...DEFAULT_REC_FILTERS, types: ['MANHWA', 'OEL'] });
+        expect(withManhwa.types).toEqual(['MANHWA']);
+        expect(passes(media({ countryOfOrigin: 'KR' }), withManhwa)).toBe(true);
+        expect(passes(media({ countryOfOrigin: 'JP' }), withManhwa)).toBe(false);
+
+        // Nothing to skip: the same object, so nothing downstream recomputes.
+        const manga = { ...DEFAULT_REC_FILTERS, types: ['MANGA' as const] };
+        expect(withoutEnglishOriginal(manga)).toBe(manga);
+        expect(withoutEnglishOriginal(DEFAULT_REC_FILTERS)).toBe(DEFAULT_REC_FILTERS);
     });
 
     it('filters by status', () =>

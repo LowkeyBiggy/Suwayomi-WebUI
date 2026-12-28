@@ -80,6 +80,13 @@ const pickTagStates = (value: unknown): Record<string, TagFilterState> => {
     );
 };
 
+/**
+ * AniList and Comick have no English originals, so a row built from them skips that type: ticked alone it would
+ * empty the row, ticked with another type it adds nothing.
+ */
+export const withoutEnglishOriginal = (filters: RecFilters): RecFilters =>
+    filters.types.includes('OEL') ? { ...filters, types: filters.types.filter((type) => type !== 'OEL') } : filters;
+
 /** Parses the persisted JSON, dropping anything unknown so a stale or hand-edited value can't break the UI. */
 export const parseRecFilters = (raw: string | undefined): RecFilters => {
     if (!raw) {

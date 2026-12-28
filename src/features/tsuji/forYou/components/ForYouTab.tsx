@@ -27,7 +27,13 @@ import { readShownIds, SHOWN_PER_WEEK, writeShownIds } from '@/features/tsuji/fo
 import { useForYou } from '@/features/tsuji/forYou/useForYou.ts';
 import { getIsoWeekKey } from '@/features/tsuji/forYou/weeklyRotation.ts';
 import type { RecFilters } from '@/features/tsuji/recs/filters.ts';
-import { isInLibrary, passesFilters, REC_SORTS, sortRecs } from '@/features/tsuji/recs/filters.ts';
+import {
+    isInLibrary,
+    passesFilters,
+    REC_SORTS,
+    sortRecs,
+    withoutEnglishOriginal,
+} from '@/features/tsuji/recs/filters.ts';
 import type { RecMedia } from '@/features/tsuji/recs/Recs.types.ts';
 import { REC_SORT_LABELS } from '@/features/tsuji/recs/Recs.constants.ts';
 import { REC_CARD_WIDTH, RecCard, RecCardSkeleton } from '@/features/tsuji/recs/components/RecCard.tsx';
@@ -76,6 +82,10 @@ export const ForYouTab = () => {
 
     // Hidden gems and tag filters are Similar-only controls; don't let them silently filter For You.
     const filters: RecFilters = useMemo(() => ({ ...storedFilters, hiddenGems: false }), [storedFilters]);
+    // Best matches, Top picks and the seed rows come from AniList (Comick when it is down): no English originals
+    // there, so that type must not empty them. "More <Family>" is MangaBaka's and keeps the whole Type filter.
+    const pickFilters = useMemo(() => withoutEnglishOriginal(filters), [filters]);
+    const isEnglishOriginalSkipped = pickFilters !== filters;
     const data = state.status === 'ready' ? state.data : null;
     // Best matches are in, Top picks and the seed rows not yet (brief #18).
     const isPending = !!data?.isPending;
@@ -90,9 +100,12 @@ export const ForYouTab = () => {
             return [];
         }
         return rankForYou(data.profileTags, data.candidates, lastWeekIds).filter((item) =>
-            passesFilters(item, filters, libraryIndex, { applyTagFilters: false, getSeenState: seen.getSeenState }),
+            passesFilters(item, pickFilters, libraryIndex, {
+                applyTagFilters: false,
+                getSeenState: seen.getSeenState,
+            }),
         );
-    }, [data, lastWeekIds, filters, libraryIndex, seen.getSeenState]);
+    }, [data, lastWeekIds, pickFilters, libraryIndex, seen.getSeenState]);
 
     // Best matches (brief #13): the strongest liked titles' recommendations, the same hide rules and filters, and
     // never a library title, started or not (a Plan to Read title is no discovery), even with that filter off.
@@ -106,13 +119,13 @@ export const ForYouTab = () => {
                 (item) =>
                     passesQualityFloor(item) &&
                     !isInLibrary(item, libraryIndex) &&
-                    passesFilters(item, filters, libraryIndex, {
+                    passesFilters(item, pickFilters, libraryIndex, {
                         applyTagFilters: false,
                         getSeenState: seen.getSeenState,
                     }),
             )
             .slice(0, BEST_MATCHES);
-    }, [data, filters, libraryIndex, seen.getSeenState]);
+    }, [data, pickFilters, libraryIndex, seen.getSeenState]);
     const bestIds = useMemo(() => new Set(bestMatches.map(({ id }) => id)), [bestMatches]);
 
     // The weekly picks stay for variety, without what Best matches already shows.
@@ -380,6 +393,11 @@ export const ForYouTab = () => {
                 sort={filters.sort}
                 sortOptions={REC_SORTS.map((value) => ({ value, label: t(REC_SORT_LABELS[value]) }))}
                 onSortChange={(value) => setFilters({ ...storedFilters, sort: value as RecFilters['sort'] })}
+                typeNote={
+                    isEnglishOriginalSkipped
+                        ? t`Best matches, Top picks and the "Because you read" rows have no English originals, so they skip that type.`
+                        : undefined
+                }
             />
             <MyListNotice myList={seen.myList} />
             {!!fallbackNote && <AniListFallbackNote message={fallbackNote} />}

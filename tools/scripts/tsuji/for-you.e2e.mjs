@@ -13,6 +13,8 @@
 // Brief #18: Best matches show before the week's seeds and recall are in, the row's lookups stay under MangaBaka's
 // rate limit (the fake one answers 429 to lookups closer than 1.5 s) with a placeholder meanwhile, and a revisit
 // shows the stored row at once.
+// English original: ticked alone in the Type filter, the AniList rows stay (they have none to show) with a
+// note under Type, and "More System" (MangaBaka) shows its English originals only.
 //
 // Usage: pnpm build && node tools/scripts/tsuji/for-you.e2e.mjs   (E2E_BROWSERS=chrome,firefox for both)
 
@@ -80,6 +82,9 @@ const LIBRARY_ID = 806;
 /** Liked titles MangaBaka files under System (5 needed for the row), and the System sub-searches' AniList ids. */
 const SYSTEM_LIKED = [1000, 1001, 1002, 1003, 1004, 1005];
 const SYSTEM_IDS = Array.from({ length: 14 }, (_, index) => 3000 + index);
+/** An English original under System: MangaBaka's `oel`, no AniList entry (AniList has none). */
+const OEL_BAKA_ID = 3100;
+const OEL_TITLE = 'Hand Jumper';
 /** AniList-sized titles: a long synopsis and 20 tags, as the real answers (the week must still fit the cache). */
 const EXTRA_TAGS = Array.from({ length: 16 }, (_, index) => ({
     name: `Extra Tag ${index}`,
@@ -244,7 +249,7 @@ const createAniList = () => {
     return { counts, answer };
 };
 
-const bakaSeries = (id, anilistId, popularity, tags = []) => ({
+const bakaSeries = (id, anilistId, popularity, tags = [], overrides = {}) => ({
     id,
     title: `Baka ${id}`,
     type: 'manhwa',
@@ -253,6 +258,7 @@ const bakaSeries = (id, anilistId, popularity, tags = []) => ({
     popularity: { global: { current: popularity } },
     source: { anilist: { id: anilistId } },
     tags_v2: tags.map((tagId) => ({ id: tagId, parent_id: null, series_count: 900, weight: 'defining' })),
+    ...overrides,
 });
 
 /** How late the week's seeds and recall answer on the first visit. */
@@ -290,6 +296,7 @@ const createBaka = () => {
                     ...[BEST_ID, LIBRARY_ID, READ_MARK_ID, 1003].map((id, index) =>
                         bakaSeries(id + 70_000, id, 100 + index, [3081]),
                     ),
+                    bakaSeries(OEL_BAKA_ID, null, 200, [3081], { title: OEL_TITLE, type: 'oel' }),
                 ],
                 SYSTEM_IDS.slice(6).map((id, index) => bakaSeries(id, id, index + 7, [3081])),
             ];
@@ -594,6 +601,75 @@ const runBrowser = async (browserName) => {
             aniList.counts.TsujiTasteList === 1,
         aniList.counts,
     );
+
+    // English original alone in the Type filter: the AniList rows have none, so they skip that type.
+    const typeNote = page.getByText(/have no English originals, so they skip that type/);
+    const englishChip = page.getByRole('button', { name: 'English original', exact: true });
+    const manhwaChip = page.getByRole('button', { name: 'Manhwa', exact: true });
+    const filtersButton = page.getByRole('button', { name: 'Filters' });
+    // The open popover hides the page from role queries: close it before looking at the rows.
+    const closeFilters = async () => {
+        await page.keyboard.press('Escape');
+        await englishChip.waitFor({ state: 'hidden', timeout: 5000 }).catch(() => {});
+    };
+    const familyCards = () =>
+        page
+            .getByRole('group', { name: 'More System' })
+            .locator(`[aria-label^="Pick "], [aria-label="${OEL_TITLE}"]`)
+            .evaluateAll((cards) => cards.map((card) => card.getAttribute('aria-label')));
+    const allTypesFamily = await familyCards();
+
+    await filtersButton.click();
+    await englishChip.waitFor({ timeout: 5000 }).catch(() => {});
+    const isNoteShownBefore = await typeNote.isVisible();
+    await englishChip.click();
+    await typeNote.waitFor({ timeout: 5000 }).catch(() => {});
+    const isNoteShown = await typeNote.isVisible();
+    await closeFilters();
+    const englishOnlyText = await page.locator('body').innerText();
+    const englishOnlySeedRows = await page.getByRole('heading', { name: /^Because you read/ }).count();
+    check(
+        label('English original alone: Best matches, Top picks and the seed rows stay, nothing "left after filters"'),
+        !englishOnlyText.includes('Nothing left after filters.') &&
+            englishOnlyText.includes(`Pick ${BEST_ID}\n`) &&
+            (await page.getByRole('heading', { name: 'Top picks' }).isVisible()) &&
+            englishOnlySeedRows === 4,
+        { empty: englishOnlyText.includes('Nothing left after filters.'), seedRows: englishOnlySeedRows },
+    );
+    check(
+        label('a note under Type says those rows skip English original, only while it is ticked'),
+        !isNoteShownBefore && isNoteShown,
+        { before: isNoteShownBefore, after: isNoteShown },
+    );
+    const englishOnlyFamily = await familyCards();
+    check(
+        label('"More System" (MangaBaka) keeps the Type filter: its English original only'),
+        allTypesFamily.includes(OEL_TITLE) &&
+            allTypesFamily.length > 10 &&
+            englishOnlyFamily.length === 1 &&
+            englishOnlyFamily[0] === OEL_TITLE,
+        { allTypes: allTypesFamily.length, englishOnly: englishOnlyFamily },
+    );
+
+    await filtersButton.click();
+    await manhwaChip.click();
+    const isNoteShownWithManhwa = await typeNote.isVisible();
+    await closeFilters();
+    const bothFamily = await familyCards();
+    check(
+        label('Manhwa + English original: the AniList rows by Manhwa, "More System" with both, the note stays'),
+        bothFamily.length === allTypesFamily.length &&
+            (await page.getByRole('heading', { name: 'Top picks' }).isVisible()) &&
+            isNoteShownWithManhwa,
+        { both: bothFamily.length, allTypes: allTypesFamily.length, note: isNoteShownWithManhwa },
+    );
+
+    await filtersButton.click();
+    await englishChip.click();
+    await manhwaChip.click();
+    await typeNote.waitFor({ state: 'hidden', timeout: 5000 }).catch(() => {});
+    check(label('unticked again: the note is gone'), !(await typeNote.isVisible()), {});
+    await closeFilters();
 
     // Refresh: refetches the list and the week.
     await page.getByRole('button', { name: 'Refresh' }).click();

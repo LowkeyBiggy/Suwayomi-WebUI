@@ -906,6 +906,10 @@ msgstr "Best matches from all {0, plural, one {# title} other {# titles}} you re
 msgid "Best matches from the {0, plural, one {# title} other {# titles}} you read most in your library."
 msgstr "Best matches from the {0, plural, one {# title} other {# titles}} you read most in your library."
 
+#: src/features/tsuji/forYou/components/ForYouTab.tsx
+msgid "Best matches, Top picks and the \"Because you read\" rows have no English originals, so they skip that type."
+msgstr "Best matches, Top picks and the \"Because you read\" rows have no English originals, so they skip that type."
+
 #: src/features/settings/Settings.constants.ts
 msgid "Binary"
 msgstr "Binary"

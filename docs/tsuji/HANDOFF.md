@@ -6,18 +6,33 @@ WebUI flavor. Current plan and last execution report: [PLAN.md](PLAN.md).
 
 ## State (2026-12-28)
 
-| Branch             | Commit                     | What                                                                                                                                                                                                                                                                                                                                                                             |
-| ------------------ | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `custom`           | `dfbd43b6` (r3477, Latest) | Briefs #1-#21, MTL read-ahead, reader resume, translated drop notes, Comick unlinked entries, drop rate v6, library Play resume, Similar v2 (the Similar service first, reason lines, theme chips, refill after filters, English original type). Similar v2 shipped 2026-12-27, live check passed but for one ranking miss (open item 9). Unread badge twins shipped 2026-12-28. |
-| `chore/docs-r3477` | this                       | Docs only: r3477 shipped. Rides along with the next ship: branch the next feature off it.                                                                                                                                                                                                                                                                                        |
-| `master`           | upstream                   | Untouched mirror of Suwayomi/Suwayomi-WebUI. Never push to it.                                                                                                                                                                                                                                                                                                                   |
+| Branch                         | Commit                     | What                                                                                                                                                                                                                                                                                                                                                                             |
+| ------------------------------ | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `custom`                       | `dfbd43b6` (r3477, Latest) | Briefs #1-#21, MTL read-ahead, reader resume, translated drop notes, Comick unlinked entries, drop rate v6, library Play resume, Similar v2 (the Similar service first, reason lines, theme chips, refill after filters, English original type). Similar v2 shipped 2026-12-27, live check passed but for one ranking miss (open item 9). Unread badge twins shipped 2026-12-28. |
+| `chore/docs-r3477`             | `f3fca7b7`                 | Docs only: r3477 shipped. Base of `feat/foryou-english-original`.                                                                                                                                                                                                                                                                                                                |
+| `feat/foryou-english-original` | this                       | For You with only English original ticked no longer goes empty (built, waits for the live check and "ship"). Draft pull request against `custom`.                                                                                                                                                                                                                                |
+| `master`                       | upstream                   | Untouched mirror of Suwayomi/Suwayomi-WebUI. Never push to it.                                                                                                                                                                                                                                                                                                                   |
 
 Server: Suwayomi-Server **v2.4.2366** (upgraded 2026-10-19 from v2.3.2243; r3401 verified on it 2026-10-20), flavor
 Custom. MangaFire is gone (library on Atsumaru, Comix, ...); 32 raw sources (KR/JP/CN) installed, linked and
 machine-translated by server-side jobs (rawfinder, mtl-engine on VM110; brief #6 v2). Phone passes and phone UX are
 optional: the owner reads on the desktop / projector only.
 Remotes: `origin` = Tsuji-Hub/Suwayomi-WebUI (public fork; GitHub now redirects it to LowkeyBiggy/Suwayomi-WebUI,
-see Traps), `upstream` = Suwayomi/Suwayomi-WebUI.
+see Traps), `upstream` = Suwayomi/Suwayomi-WebUI. GitHub's default branch is `custom` (since 2026-12-27), so a
+fresh clone starts on it; on the repo's home page never use Sync fork, Discard commits or Contribute: they act on
+`custom` against upstream's master.
+
+## In progress: For You and English original (`feat/foryou-english-original`)
+
+Built, not shipped (PLAN.md, "Fix: For You empty with only English original ticked"). Off `chore/docs-r3477`. With
+only English original ticked in the shared Type filter, For You was "Nothing left after filters.". Now Best matches,
+Top picks and the seed rows skip that type (`withoutEnglishOriginal`, `recs/filters.ts`); "More <Family>"
+(MangaBaka) keeps the whole filter; the Filters popover on For You says so under Type while the chip is ticked.
+Makimono has the same fix (dev-8437). Verified on mocks only: 476 unit tests, `for-you.e2e.mjs` (4 of its 5 new
+checks fail on the r3477 build). **Not checked live** (Cowork): the owner's real For You with the chip ticked. Next:
+Cowork's live check, then the owner's "ship". A separate thread plans an "English originals" row for For You
+(MangaBaka): it should keep the Type filter like "More <Family>" does, and the note's wording will need that row
+added to its exceptions.
 
 ## Shipped: unread badge twins (r3477)
 

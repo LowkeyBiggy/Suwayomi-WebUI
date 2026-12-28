@@ -19,6 +19,7 @@ import Stack from '@mui/material/Stack';
 import Switch from '@mui/material/Switch';
 import ToggleButton from '@mui/material/ToggleButton';
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
+import Typography from '@mui/material/Typography';
 import FilterListIcon from '@mui/icons-material/FilterList';
 import { useLingui } from '@lingui/react/macro';
 import type { RecFilters } from '@/features/tsuji/recs/filters.ts';
@@ -49,6 +50,7 @@ export const RecFilterBar = ({
     onSortChange,
     tagOptions,
     showHiddenGems = false,
+    typeNote,
 }: {
     filters: RecFilters;
     onFiltersChange: (filters: RecFilters) => void;
@@ -58,6 +60,8 @@ export const RecFilterBar = ({
     /** Similar only: tri-state tags built from the loaded recs. */
     tagOptions?: string[];
     showHiddenGems?: boolean;
+    /** Under the Type chips: what a ticked type does not do on this screen (For You and English originals). */
+    typeNote?: string;
 }) => {
     const { t } = useLingui();
     const [anchor, setAnchor] = useState<HTMLElement | null>(null);
@@ -175,6 +179,11 @@ export const RecFilterBar = ({
                             />
                         ))}
                     </Stack>
+                    {!!typeNote && (
+                        <Typography variant="caption" sx={{ color: 'text.secondary' }}>
+                            {typeNote}
+                        </Typography>
+                    )}
                     <FormLabel>{t`Status`}</FormLabel>
                     <Stack direction="row" sx={{ gap: 0.5, flexWrap: 'wrap' }}>
                         {REC_STATUSES.map((status) => (

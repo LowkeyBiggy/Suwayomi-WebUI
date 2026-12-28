@@ -14,6 +14,42 @@ Working plan for the current feature and the report of its last run. State, rule
 5. Library load: no `checkForWebUIUpdate` error in the server log and no ~10 s stall.
 6. Tests cover list parsing, hide rules, merge-on-write for `tsuji_seen`, timeout + parallel landing, sort memory.
 
+# Fix: For You empty with only English original ticked (branch `feat/foryou-english-original`)
+
+**Built, not shipped.** Off `chore/docs-r3477` (`custom` r3477 plus the docs note). Waits for Cowork's live check and
+the owner's "ship". Makimono has the same fix (mihon `f77d1ec`, dev-8437).
+
+With English original as the only Type ticked, For You showed "Nothing left after filters.": Best matches, Top picks
+and the "Because you read" rows are built from AniList (Comick while AniList is down), which have no English
+originals, and the Type filter is the one saved filter Discover, Similar and For You share.
+
+Build:
+
+1. `recs/filters.ts`, `withoutEnglishOriginal`: the filters without the `OEL` type. `ForYouTab` uses it for Best
+   matches, Top picks and the seed rows. English original alone: those rows show every type. With another type
+   (Manhwa + English original): they follow the other type.
+2. "More <Family>" is MangaBaka's and can hold English originals (its searches ask for `oel` since r3475), so that
+   row keeps the whole Type filter: English original alone shows its English originals only. This is where the WebUI
+   differs from Makimono, whose For You has no MangaBaka row and drops the type for the whole tab.
+3. How the skipped option looks: the chip stays as it is (ticked, clickable: it is shared with Discover and Similar
+   and still filters "More <Family>"), and while it is ticked the Filters popover on For You has one line under the
+   Type chips: 'Best matches, Top picks and the "Because you read" rows have no English originals, so they skip that
+   type.' (`RecFilterBar`'s new `typeNote`; Discover and Similar pass none.) The Filters badge count is unchanged.
+4. Not touched: Discover's browse grid and Similar (the type is real there: MangaBaka chips and the Similar service
+   return English originals). No new request, no new meta key.
+
+Tests: `filters.test.ts` (1 more: 476). `for-you.e2e.mjs` has 5 more checks with an `oel` series in the fake
+MangaBaka's System answer: English original alone keeps Best matches, Top picks and the 4 seed rows; the note shows
+only while it is ticked; "More System" shows its one English original; Manhwa + English original shows all 15 again;
+unticked, the note is gone. On the r3477 build 4 of the 5 fail (the tab is "Nothing left after filters.").
+
+## Acceptance (Cowork, live)
+
+- For You with only English original ticked: Best matches and Top picks show cards, no "Nothing left after filters.".
+- Filters on For You: the line under Type while English original is ticked, gone when it is unticked.
+- Manhwa + English original: the AniList rows show Manhwa only.
+- Discover and Similar: no line under Type, results as on r3477.
+
 # Fix: unread badge counts both scans of a chapter (branch `feat/unread-badge-twins`)
 
 **Shipped** as r3477-dfbd43b6 (2026-12-28). Off `chore/docs-r3475` (`custom` r3475 plus the docs note). **Cowork live
