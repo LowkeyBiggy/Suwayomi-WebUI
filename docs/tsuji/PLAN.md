@@ -16,7 +16,11 @@ Working plan for the current feature and the report of its last run. State, rule
 
 # Fix: unread badge counts both scans of a chapter (branch `feat/unread-badge-twins`)
 
-**Built** (2026-12-28). Off `chore/docs-r3475` (`custom` r3475 plus the docs note). Not shipped.
+**Shipped** as r3477-dfbd43b6 (2026-12-28). Off `chore/docs-r3475` (`custom` r3475 plus the docs note). **Cowork live
+check: accepted** (2026-12-28, 5 of 5): After Rebirth 122 with the server at 203 and the tooltip; 17 of 17 other
+titles with the key scaled, 13 of 13 without it unchanged; the same 15 GraphQL operations on library load as r3475; no
+page errors. Not checked live: 122 to 121 after a chapter is read, list layout, `rows` 0, one row left, sort and
+filter by unread.
 
 The library card's unread badge shows the server's `unreadCount`, a count of chapter rows. A source that lists a
 chapter as an official and an unofficial scan gives two rows per chapter, so the badge was far above what is left to

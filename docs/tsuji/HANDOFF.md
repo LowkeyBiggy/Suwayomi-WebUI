@@ -6,12 +6,11 @@ WebUI flavor. Current plan and last execution report: [PLAN.md](PLAN.md).
 
 ## State (2026-12-28)
 
-| Branch                    | Commit                     | What                                                                                                                                                                                                                                                                                                                           |
-| ------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `custom`                  | `fbfe2c6a` (r3475, Latest) | Briefs #1-#21, MTL read-ahead, reader resume, translated drop notes, Comick unlinked entries, drop rate v6, library Play resume, Similar v2 (the Similar service first, reason lines, theme chips, refill after filters, English original type). Shipped 2026-12-27, live check passed but for one ranking miss (open item 9). |
-| `chore/docs-r3475`        | `19e86b7d`                 | Docs only: r3475 shipped. The base of `feat/unread-badge-twins`, so it goes out with that ship.                                                                                                                                                                                                                                |
-| `feat/unread-badge-twins` | this                       | Unread badge counts a chapter listed in two scans once (PLAN.md, "Fix: unread badge counts both scans of a chapter"). Built 2026-12-28, draft pull request into `custom`, **not shipped**: waits for Cowork's live check and the owner's "ship". Carries the r3475 docs note.                                                  |
-| `master`                  | upstream                   | Untouched mirror of Suwayomi/Suwayomi-WebUI. Never push to it.                                                                                                                                                                                                                                                                 |
+| Branch             | Commit                     | What                                                                                                                                                                                                                                                                                                                                                                             |
+| ------------------ | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `custom`           | `dfbd43b6` (r3477, Latest) | Briefs #1-#21, MTL read-ahead, reader resume, translated drop notes, Comick unlinked entries, drop rate v6, library Play resume, Similar v2 (the Similar service first, reason lines, theme chips, refill after filters, English original type). Similar v2 shipped 2026-12-27, live check passed but for one ranking miss (open item 9). Unread badge twins shipped 2026-12-28. |
+| `chore/docs-r3477` | this                       | Docs only: r3477 shipped. Rides along with the next ship: branch the next feature off it.                                                                                                                                                                                                                                                                                        |
+| `master`           | upstream                   | Untouched mirror of Suwayomi/Suwayomi-WebUI. Never push to it.                                                                                                                                                                                                                                                                                                                   |
 
 Server: Suwayomi-Server **v2.4.2366** (upgraded 2026-10-19 from v2.3.2243; r3401 verified on it 2026-10-20), flavor
 Custom. MangaFire is gone (library on Atsumaru, Comix, ...); 32 raw sources (KR/JP/CN) installed, linked and
@@ -20,14 +19,24 @@ optional: the owner reads on the desktop / projector only.
 Remotes: `origin` = Tsuji-Hub/Suwayomi-WebUI (public fork; GitHub now redirects it to LowkeyBiggy/Suwayomi-WebUI,
 see Traps), `upstream` = Suwayomi/Suwayomi-WebUI.
 
-## In progress: unread badge twins (`feat/unread-badge-twins`)
+## Shipped: unread badge twins (r3477)
 
 Brief and acceptance list: PLAN.md, "Fix: unread badge counts both scans of a chapter". The card's unread badge
 scales the server's row count by the manga meta `tsuji_unread` (`{"n","rows"}`, written by a server-side job of the
-owner's). Code: `src/features/tsuji/unread/`. Built and tested against the mock; **not checked live** (Cowork: After
-Rebirth shows 122, then 121 after ch 165 is read in both copies; a title without twins is unchanged; no extra query
-on library load). Not built: category or sidebar totals (they count titles), any change to sorting or filtering by
-unread (server value, as the brief asks).
+owner's). Code: `src/features/tsuji/unread/`.
+
+Live (Cowork, r3477, 2026-12-28, 5 of 5): After Rebirth's card shows 122 while the server counts 203, tooltip "122
+chapters (203 with both scans)"; 17 of 17 other titles with the key show the scaled number (one with its meta 3 rows
+behind the server, so the ratio rule holds between the job's runs); 13 of 13 titles without the key are unchanged;
+library load makes the same 15 GraphQL operations as on r3475; Continue targets and settings unchanged, no page
+errors. **Not checked live:** marking a chapter read (122 to 121), list layout and the other category tabs, a title
+with `rows` 0 or one row left, sorting and filtering by unread, the phone layout.
+
+Shipped on the owner's "ship" (2026-12-28): `custom` fast-forwarded to `dfbd43b6`, CI promoted prerelease
+`r3477-dfbd43b6` to Latest without a rebuild. Pull request 2 closed as merged by the push.
+
+Not built: category or sidebar totals (they count titles), any change to sorting or filtering by unread (server
+value, as the brief asks).
 
 ## Shipped: Similar v2 (r3475)
 
@@ -68,7 +77,7 @@ series' genres say Manhwa / Webtoon / Manhua / OEL / Manga.
    "Fix: webtoon resume lands short". r3388/r3389 came from a second thread; this thread owns the fork.
 2. **For You: done** (r3391, verified live 2026-09-28 against real AniList: 3 calls, all 200, the 4-seed batch
    without retry; 0 calls on reload; no started/completed/dropped titles in the top picks). PLAN.md, "Brief #3".
-3. The server runs r3475 (briefs #4-#21, MTL read-ahead fix, translated drop notes, Comick unlinked entries, drop rate v6, library Play resume, Similar v2). Cowork's Discord chapter pings are off since the bell shipped. Older note: release `r3383-eb23a8e3` has a stale sha256 in its notes (its
+3. The server runs r3477 (briefs #4-#21, MTL read-ahead fix, translated drop notes, Comick unlinked entries, drop rate v6, library Play resume, Similar v2, unread badge twins). Cowork's Discord chapter pings are off since the bell shipped. Older note: release `r3383-eb23a8e3` has a stale sha256 in its notes (its
    `.sha256` asset is right); the workflow no longer rebuilds an existing tag.
 4. Brief #4: **duplicate chapters** shipped 2026-10-15 (r3392 on `custom`; PLAN.md, "Brief #4").
 5. **Parked (owner: low priority):** paged reading modes follow the route state on F5 and have no in-page offset;
