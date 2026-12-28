@@ -6,13 +6,11 @@ WebUI flavor. Current plan and last execution report: [PLAN.md](PLAN.md).
 
 ## State (2026-12-28)
 
-| Branch                              | Commit                     | What                                                                                                                                                                                                                                                                                                                                                                             |
-| ----------------------------------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `custom`                            | `dfbd43b6` (r3477, Latest) | Briefs #1-#21, MTL read-ahead, reader resume, translated drop notes, Comick unlinked entries, drop rate v6, library Play resume, Similar v2 (the Similar service first, reason lines, theme chips, refill after filters, English original type). Similar v2 shipped 2026-12-27, live check passed but for one ranking miss (open item 9). Unread badge twins shipped 2026-12-28. |
-| `chore/docs-r3477`                  | `f3fca7b7`                 | Docs only: r3477 shipped. Base of `feat/foryou-english-original`.                                                                                                                                                                                                                                                                                                                |
-| `feat/foryou-english-original`      | `457af0d8`                 | For You with only English original ticked no longer goes empty (built, waits for the live check and "ship"). Draft pull request 3 against `custom`.                                                                                                                                                                                                                              |
-| `feat/foryou-english-originals-row` | this                       | For You's "English originals" row from MangaBaka (built, waits for the live check and "ship"). Cut from `feat/foryou-english-original`, so it holds that fix too. Draft pull request against `custom`.                                                                                                                                                                           |
-| `master`                            | upstream                   | Untouched mirror of Suwayomi/Suwayomi-WebUI. Never push to it.                                                                                                                                                                                                                                                                                                                   |
+| Branch             | Commit                     | What                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ------------------ | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `custom`           | `61d6cae8` (r3480, Latest) | Briefs #1-#21, MTL read-ahead, reader resume, translated drop notes, Comick unlinked entries, drop rate v6, library Play resume, Similar v2 (the Similar service first, reason lines, theme chips, refill after filters, English original type). Similar v2 shipped 2026-12-27, live check passed but for one ranking miss (open item 9). Unread badge twins shipped 2026-12-28 (r3477). For You: the English original fix and the "English originals" row shipped 2026-12-28 (r3480). |
+| `chore/docs-r3480` | this                       | Docs only: r3480 shipped. Rides along with the next ship: branch the next feature off it.                                                                                                                                                                                                                                                                                                                                                                                              |
+| `master`           | upstream                   | Untouched mirror of Suwayomi/Suwayomi-WebUI. Never push to it.                                                                                                                                                                                                                                                                                                                                                                                                                         |
 
 Server: Suwayomi-Server **v2.4.2366** (upgraded 2026-10-19 from v2.3.2243; r3401 verified on it 2026-10-20), flavor
 Custom. MangaFire is gone (library on Atsumaru, Comix, ...); 32 raw sources (KR/JP/CN) installed, linked and
@@ -23,34 +21,49 @@ see Traps), `upstream` = Suwayomi/Suwayomi-WebUI. GitHub's default branch is `cu
 fresh clone starts on it; on the repo's home page never use Sync fork, Discard commits or Contribute: they act on
 `custom` against upstream's master.
 
-## In progress: For You's "English originals" row (`feat/foryou-english-originals-row`)
+## Shipped: For You's "English originals" row (r3480)
 
-Built, not shipped (PLAN.md, "For You: English originals row"). Cut from `feat/foryou-english-original` (the fix
-below), so shipping this branch ships both; if the fix ships alone first, this branch is already on top of it. A row
-under Best matches with MangaBaka's English originals (`type=oel`; AniList has none) for the taste: the 12 strongest
-taste tags and the top two liked genres are looked up by name, two searches (any tag, both genres) are scored here,
-and the hide rules run when the row is drawn. Code: `forYou/englishOriginals.ts` (pure), `EnglishOriginalsService.ts`,
-`useEnglishOriginals.ts`, the row in `ForYouTab`. Same contract as Makimono's row (mihon draft pull request 4); where
-the WebUI differs is listed in PLAN.md. The taste list query now asks for `genres`, so the profile cache is `v4` and
-the week cache `v7`: the first For You after the update builds the week once more.
+PLAN.md, "For You: English originals row". A row under Best matches with MangaBaka's English originals (`type=oel`;
+AniList has none) for the taste: the 12 strongest taste tags and the top two liked genres are looked up by name, two
+searches (any tag, both genres) are scored here, and the hide rules run when the row is drawn. Code:
+`forYou/englishOriginals.ts` (pure), `EnglishOriginalsService.ts`, `useEnglishOriginals.ts`, the row in `ForYouTab`.
+Same contract as Makimono's row (mihon pull request 4); where the WebUI differs is listed in PLAN.md. The taste list
+query asks for `genres`, so the profile cache is `v4` and the week cache `v7`.
 
-Verified on mocks: 492 unit tests, `for-you-english.e2e.mjs` (18 checks; on the build without the row the first two
-fail and the script stops). Run once against live AniList and MangaBaka from the cloud (2026-12-28, the default list,
-333 entries): 207 titled picks, 73 with 50+ chapters, before the library rule. **Not checked live** (Cowork): the row
-in the owner's browser, the library hide rule on his real library, the phone layout. The owner's saved Type filter is
-Manhwa + Manhua: the row stays hidden until English original is ticked too (by design, as in Makimono). Next:
-Cowork's live check, then the owner's "ship".
+Live (Cowork, r3480, 2026-12-28, 13 of 13, the same script on r3477 and r3480): the row under Best matches with 30
+cards and a "Matches ..." line each, still 30 at 50+ chapters; no row on Manhwa + Manhua; 0 library or list titles
+against 294 library titles; nothing shared with "More Dungeon"; 14 tag lookups and 5 searches on a cold visit, one at
+a time, none on a reload; the other rows as on r3477; 390 px width clean; no page errors. **Not checked live:**
+clicking or marking a card in the row, Show adult titles off, MangaBaka down, the Monday rollover, a real phone,
+Firefox.
 
-## In progress: For You and English original (`feat/foryou-english-original`)
+Shipped on the owner's "ship" (2026-12-28) together with the fix below: `custom` fast-forwarded to `61d6cae8`, CI
+promoted prerelease `r3480-61d6cae8` to Latest without a rebuild. Pull requests 3 and 4 closed as merged by the push.
 
-Built, not shipped (PLAN.md, "Fix: For You empty with only English original ticked"). Off `chore/docs-r3477`. With
-only English original ticked in the shared Type filter, For You was "Nothing left after filters.". Now Best matches,
-Top picks and the seed rows skip that type (`withoutEnglishOriginal`, `recs/filters.ts`); "More <Family>"
-(MangaBaka) keeps the whole filter; the Filters popover on For You says so under Type while the chip is ticked.
-Makimono has the same fix (dev-8437). Verified on mocks only: 476 unit tests, `for-you.e2e.mjs` (4 of its 5 new
-checks fail on the r3477 build). **Not checked live** (Cowork): the owner's real For You with the chip ticked. Next:
-Cowork's live check, then the owner's "ship". The "English originals" row (above) keeps the whole Type filter like
-"More <Family>"; the note names the rows that skip the type, so its wording still holds.
+The owner's saved Type filter is Manhwa + Manhua: the row stays hidden for him until English original is ticked too
+(by design, as in Makimono). Known, not fixed here (found on Makimono's phone check, replayed on live MangaBaka data
+for the WebUI; Makimono's thread is fixing them and updating the shared contract, the WebUI ports the result as a
+new build):
+
+- MangaBaka's `oel` type holds some non-English titles (Radiant is French, Hero With Another Opinion Russian). Its
+  `original_language` field cannot filter them: it codes many English webtoons as `ja`, `id` or `ko` (32 of the
+  stored 150 are not `en`).
+- One franchise can crowd the row below a 50 chapter minimum: Avatar and Korra comics take 9 of 30 cards with no
+  minimum, 1 at 20+, 0 at 50+ (the owner's).
+- 16 of the owner's 30 cards are there on the two genres alone ("Matches Fantasy, Romance"), so the row leans
+  romance.
+
+## Shipped: For You and English original (r3480)
+
+PLAN.md, "Fix: For You empty with only English original ticked". With only English original ticked in the shared
+Type filter, For You was "Nothing left after filters.". Now Best matches, Top picks and the seed rows skip that type
+(`withoutEnglishOriginal`, `recs/filters.ts`); "More <Family>" and the "English originals" row (both MangaBaka) keep
+the whole filter; the Filters popover on For You says so under Type while the chip is ticked. Makimono has the same
+fix (dev-8437). Went out as pull request 3 inside r3480 (above).
+
+Live (Cowork, r3480, 2026-12-28): only English original ticked shows Best matches 30, Top picks 24 and English
+originals 30 (r3477 showed "Nothing left after filters."); the line under Type comes and goes with the chip; Manhwa +
+English original keeps the AniList rows Korean; Discover and Similar are identical to r3477.
 
 ## Shipped: unread badge twins (r3477)
 
@@ -110,7 +123,7 @@ series' genres say Manhwa / Webtoon / Manhua / OEL / Manga.
    "Fix: webtoon resume lands short". r3388/r3389 came from a second thread; this thread owns the fork.
 2. **For You: done** (r3391, verified live 2026-09-28 against real AniList: 3 calls, all 200, the 4-seed batch
    without retry; 0 calls on reload; no started/completed/dropped titles in the top picks). PLAN.md, "Brief #3".
-3. The server runs r3477 (briefs #4-#21, MTL read-ahead fix, translated drop notes, Comick unlinked entries, drop rate v6, library Play resume, Similar v2, unread badge twins). Cowork's Discord chapter pings are off since the bell shipped. Older note: release `r3383-eb23a8e3` has a stale sha256 in its notes (its
+3. The server runs r3480 (briefs #4-#21, MTL read-ahead fix, translated drop notes, Comick unlinked entries, drop rate v6, library Play resume, Similar v2, unread badge twins, For You's English original fix and "English originals" row). Cowork's Discord chapter pings are off since the bell shipped. Older note: release `r3383-eb23a8e3` has a stale sha256 in its notes (its
    `.sha256` asset is right); the workflow no longer rebuilds an existing tag.
 4. Brief #4: **duplicate chapters** shipped 2026-10-15 (r3392 on `custom`; PLAN.md, "Brief #4").
 5. **Parked (owner: low priority):** paged reading modes follow the route state on F5 and have no in-page offset;

@@ -16,9 +16,9 @@ Working plan for the current feature and the report of its last run. State, rule
 
 # For You: English originals row (branch `feat/foryou-english-originals-row`)
 
-**Built, not shipped.** Cut from `feat/foryou-english-original` (the fix in the next section, draft pull request 3),
-which is cut from `chore/docs-r3477`. Waits for Cowork's live check and the owner's "ship". Makimono has the same row
-(mihon draft pull request 4, `discover/ForYouEnglishOriginals.kt`); the shared contract is the project file
+**Shipped 2026-12-28 as r3480** (`custom` at `61d6cae8`, pull request 4, with the fix in the next section, pull
+request 3). Cowork's live check passed 13 of 13; result and open items: HANDOFF.md. Makimono has the same row
+(mihon pull request 4, `discover/ForYouEnglishOriginals.kt`); the shared contract is the project file
 `makimono/english-originals-row-contract.md`.
 
 AniList has no English originals, so For You never showed one. MangaBaka has about 1,500 (`type=oel`). The row asks
@@ -92,8 +92,8 @@ none on the list; 103 with 20+ chapters, 73 with 50+, 34 with 100+ (before the l
 
 # Fix: For You empty with only English original ticked (branch `feat/foryou-english-original`)
 
-**Built, not shipped.** Off `chore/docs-r3477` (`custom` r3477 plus the docs note). Waits for Cowork's live check and
-the owner's "ship". Makimono has the same fix (mihon `f77d1ec`, dev-8437).
+**Shipped 2026-12-28 as r3480** (`custom` at `61d6cae8`, pull request 3, together with the row above). Cowork's
+live check passed. Makimono has the same fix (mihon `f77d1ec`, dev-8437).
 
 With English original as the only Type ticked, For You showed "Nothing left after filters.": Best matches, Top picks
 and the "Because you read" rows are built from AniList (Comick while AniList is down), which have no English
