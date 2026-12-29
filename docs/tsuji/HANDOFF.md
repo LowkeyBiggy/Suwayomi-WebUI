@@ -287,7 +287,10 @@ root: `gql_codegen.offline.ts`. Added: `docs/tsuji/**`, `.github/workflows/tsuji
   run. The owner re-enables it (Settings, Actions) and pushes again (last time: 2026-12-27). A head commit with
   `[skip ci]` builds nothing either, so the push after re-enabling must carry a commit without it. On 2026-12-27 the
   Settings switch was not enough: the fork's Actions tab also needed its one-time "I understand my workflows, go ahead
-  and enable them" button (the workflow API still said `active` while no run was created).
+  and enable them" button (the workflow API still said `active` while no run was created). Seen again on
+  2026-12-29: the first push of `feat/similar-chips-scroll` and its pull request created no run, two days after the
+  last enable and 19 hours after a run that worked, with every workflow `active` in the API. So check for a run a
+  minute after each push; a cloud session cannot read or change the setting.
 - **Repo renamed**: GitHub redirects Tsuji-Hub/Suwayomi-WebUI to LowkeyBiggy/Suwayomi-WebUI. Git push and pull work
   with the old URL. A cloud session's `gh api` access is tied to one of the two names: try `repos/LowkeyBiggy/...`
   first (project threads, 2026-12-28), then `repos/Tsuji-Hub/...` (older cloud sessions) when it answers 403.
