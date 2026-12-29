@@ -16,8 +16,8 @@ Working plan for the current feature and the report of its last run. State, rule
 
 # Fix: English originals row after the phone check (branch `feat/foryou-english-originals-fixes`)
 
-**Built, not shipped.** Off `chore/docs-r3480` (`custom` r3480 plus the docs note). Waits for Cowork's live check and
-the owner's "ship". Makimono's row was checked on the owner's phone after the WebUI's shipped; the contract
+**Shipped 2026-12-28 as r3483** (`custom` at `3ab7db03`, pull request 5). Cowork's live check passed 7 of 7; result
+and what it did not cover: HANDOFF.md. Makimono's row was checked on the owner's phone after the WebUI's shipped; the contract
 (`makimono/english-originals-row-contract.md`) gained two rules, built there as mihon `2e6094a`. Replayed against
 live MangaBaka data, both problems are in the WebUI too, though neither shows on the owner's 50 chapter minimum.
 
