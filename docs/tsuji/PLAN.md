@@ -14,6 +14,120 @@ Working plan for the current feature and the report of its last run. State, rule
 5. Library load: no `checkForWebUIUpdate` error in the server log and no ~10 s stall.
 6. Tests cover list parsing, hide rules, merge-on-write for `tsuji_seen`, timeout + parallel landing, sort memory.
 
+# Similar: several themes at once and a list that keeps going (branch `feat/similar-chips-scroll`)
+
+**Built 2026-12-29, not checked live, not shipped.** Brief `Suwayomi_Prompt-WebUI22-SimilarChipsScroll_v1.md` (the
+owner's decisions of 2026-12-29: no cap on the list, any number of theme chips, for the default list and for theme
+lists, in both apps). Makimono builds the same from its own brief; the two threads agreed the wording.
+
+What a user expects: "On Eternal Club I tap Time Manipulation and Money and get stories that have both. A third bubble
+narrows it more. And the list does not stop after a few rows. It keeps going and just gets less similar."
+
+Why it stopped (Cowork, live, 2026-12-29): the service sent at most 60 cards with no next page, and the owner's saved
+filters hide 42 of Eternal Club + Time Manipulation's 60, which left 18. One chip only: one `chip` in the call.
+
+## Contract (additions to `/similar/v1/`, all `by-*` routes; the service side is Cowork's)
+
+| Request               | Meaning                                                                                  |
+| --------------------- | ---------------------------------------------------------------------------------------- |
+| `n=60&offset=<k>`     | One page. `offset` 0 is the first.                                                       |
+| `chips=<id>,<id>,...` | One to eight theme ids. `chip=<id>` still means one. Unknown id or more than eight: 400. |
+
+| Answer field      | Meaning                                                                                                     |
+| ----------------- | ----------------------------------------------------------------------------------------------------------- |
+| `total`           | Cards in the whole list for this seed and theme set. **Absent on the old service.**                         |
+| `next_offset`     | Where the next page starts, `null` at the end.                                                              |
+| `selected`        | `[{id,name}]` of the chosen themes.                                                                         |
+| `items[].matched` | Theme lists: how many of the chosen themes are a real theme of the title. Cards arrive grouped, most first. |
+| `build.rank`      | `2` on a service with all of this (read, not used: `total` tells the two apart).                            |
+
+Paging is stable inside one index build; the index is rebuilt weekly, so a page can repeat a card.
+
+## Build
+
+1. **Calls** (`similarApi.ts`): `buildSimilarPath(seed, chipIds, offset)`. Always `n=60&offset=<k>` (also on the first
+   page, so an answer without `total` can only be the old service), `chip=` for one theme, `chips=` (ids ascending)
+   for two or more. The answer gains `total`, `nextOffset`, `selected`, `rank`, each item `matched`.
+2. **Lists** (`similarPaging.ts`, pure; `useSimilarService.ts`): one list per set of themes, kept while the page is
+   open, growing a page at a time (`startList`, `appendPage`, `markFailed`). A card already in the list is dropped, by
+   MangaBaka id and by AniList id. A `next_offset` that does not move on ends the list. Only first pages go in the
+   session cache (`similarClient.ts`); later pages live with their list.
+3. **When the next page is asked for** (`getPagingStep`, `SimilarCardList.tsx`): while fewer cards than one screen of
+   the section pass the filters (a row's width in cards; the grid before "More"), and when the end of the shown cards
+   is near (an invisible zone over the last three cards of the row, the last 600 px of the grid). A page counts once its
+   AniList details are in, because chapter counts decide what the filters hide. At most 3 pages in a row
+   (`MAX_PAGES_IN_A_ROW`): then **"Keep looking"** takes the place of the loading cell. The count starts over when the
+   screen is full and the end is out of sight, or on the button. A failed page keeps the cards and shows the same
+   button; scrolling away from the end and back also asks again.
+4. **The section keeps its layout**: a row (its last cell is the next page on its way, or "Keep looking") or the grid
+   (24 cards and 4 rows at most, "More" for the rest; opened, its bottom loads on). `RAIL_SIZE` and `CHIP_RAIL_SIZE` are
+   the old service's only.
+5. **Chips are multi-select** (`ThemeChips`): each tap adds or removes a theme and shows that set's list from its
+   first page. Going back to a set already loaded makes no call. A failed call for a new set keeps the list and the
+   chips as they were. The chips are always the default list's, so they do not move.
+6. **Group labels** with two or more themes, from `matched` (`groupByMatched`): "All 3 themes", "2 of 3 themes",
+   "1 of 3 themes", "Mentions these themes" (0). In the row each group is its own row; in the grid a label spans the
+   grid. A group the filters empty has no label.
+7. **"42 of 60 hidden by your filters"** under the chips, counted on what is loaded, when the filters hide half or
+   more (`HIDDEN_NOTE_SHARE`). A click opens the Filters popover.
+8. **Sort**: "Best match" is the service's order. Another sort orders the cards loaded so far, inside each group (so
+   "All N themes" stays first), and "Sorts the cards loaded so far" shows beside the sort control while the list has
+   more pages.
+9. **Reason lines** in a theme list leave the chosen themes out (the service does it; the app drops them too).
+10. **Cards of later pages wait for their AniList details** (`useServiceCards`): a card the chapter minimum hides does
+    not show up at the end and vanish. The first page shows at once, as before. Details of earlier pages stay while a
+    new page's are on their way (they were dropped whenever the ids changed).
+11. **Old service** (no `total`): one theme at a time (another chip replaces it), one call per list, the first 24 or
+    48 the filters leave, no group label, no hidden line, no sort note, the chosen theme still in the reason line.
+12. **Fallback and privacy unchanged**: no answer means the old pipeline; only the tracker id or title and the theme
+    ids are sent. `tsuji_recFilters` is written only when the reader changes a filter or the sort.
+
+Upstream files touched: none. Shared fork components: `RecFilterBar` (optional `sortNote`, `filtersButtonRef`),
+`ScrollRow` (edge arrows follow cards added to the row), `CardGrid` (the styled grid is exported).
+
+**Tests**: unit (`similarV2.test.ts`, 11 new: paths for one theme, several and an offset; the page fields; append,
+repeats, the end, a failed page; when to load and when to pause; chip sets and their key; group labels; reason lines;
+the hidden line; today's recorded answer without `total`). e2e `similar-chips-scroll.e2e.mjs` (28 checks, a fake
+service with paging shaped like Cowork's numbers: Eternal Club's eight themes, 42 of 60 hidden as 26 by type, 4 short,
+4 in the library, 8 on the list): the row, the hidden line, paging with a repeated card, one, two and three themes,
+unpicking without a call, sort inside groups, the grid narrow and wide, a filter that hides nearly everything, a
+failed page, a failed set, a list that ends. On the r3483 build 22 of the 28 fail. `similar-v2.e2e.mjs` and
+`similar-v2-fixes.e2e.mjs` keep their fake of the old service: they are the browser check of item 11 (their expected
+calls gained `&offset=0`).
+
+Known and left as it is:
+
+- Under a sort other than Best match a new page's cards land where the sort puts them, not at the end, so the cards
+  under the reader shift. That is what "orders the cards loaded so far" means; the owner's saved sort is Top rated.
+- On a phone the opened grid sits above the chapter list and has no end. "Show as row" folds it away. Not checked on a
+  phone.
+- The default list is long (7,199 for Eternal Club). Nothing caps what stays in memory while the page is open.
+
+## Acceptance (Cowork, live on the prerelease, checked against the service directly)
+
+Numbers are for the 2026-12-27 catalog. Theme ids: Time Manipulation 311, Money 3084, Trading 5005.
+
+1. Eternal Club, no chip: the first cards are the same as on r3483, and going past the old end keeps adding cards. No
+   card appears twice.
+2. Eternal Club + Time Manipulation with the saved filter: the first screen of the section is full, going on keeps
+   adding cards (3,537 before filters), and the "hidden by your filters" line shows.
+3. Eternal Club + Time Manipulation and Hand Jumper + Time Manipulation: at most 3 of the first 12 service cards are
+   the same (the service's order; nothing in the WebUI decides it).
+4. Eternal Club + Time Manipulation + Money: "All 2 themes" over the first group (24 titles before filters), then
+   "1 of 2 themes".
+5. Add Trading: three chips active, "All 3 themes" holds The Lord of Coins, I Have a Mansion in the Post-Apocalyptic
+   World and Hero of the Three Continents, then "2 of 3 themes".
+6. Unpick Trading: the two-theme list is back at once, with no network call.
+7. Reason lines in a theme list never repeat a chosen theme.
+8. A Type filter that hides almost everything: loading stops after the first page and 3 more with "Keep looking", and
+   the page stays responsive.
+9. An answer without `total`: single-select, one call, same cards as today (unit test and the two older e2e scripts).
+10. `tsuji_recFilters` is never written by this change.
+11. Build, lint and tests pass.
+
+Needs a live check: 1 to 8 and 10. Also worth a look, not in the brief's list: the row and the grid layout both, the
+owner's Top rated sort while scrolling on, and the build against the old service if the new one is not live yet.
+
 # Fix: English originals row after the phone check (branch `feat/foryou-english-originals-fixes`)
 
 **Shipped 2026-12-28 as r3483** (`custom` at `3ab7db03`, pull request 5). Cowork's live check passed 7 of 7; result

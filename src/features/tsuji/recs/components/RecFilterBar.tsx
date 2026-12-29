@@ -6,6 +6,7 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
 
+import type { Ref } from 'react';
 import { useState } from 'react';
 import Badge from '@mui/material/Badge';
 import Button from '@mui/material/Button';
@@ -51,6 +52,8 @@ export const RecFilterBar = ({
     tagOptions,
     showHiddenGems = false,
     typeNote,
+    sortNote,
+    filtersButtonRef,
 }: {
     filters: RecFilters;
     onFiltersChange: (filters: RecFilters) => void;
@@ -62,6 +65,10 @@ export const RecFilterBar = ({
     showHiddenGems?: boolean;
     /** Under the Type chips: what a ticked type does not do on this screen (For You and English originals). */
     typeNote?: string;
+    /** Beside the controls: what the chosen sort works on here (Similar's list that keeps loading). */
+    sortNote?: string;
+    /** The Filters button, for a line elsewhere that opens the filters. */
+    filtersButtonRef?: Ref<HTMLButtonElement>;
 }) => {
     const { t } = useLingui();
     const [anchor, setAnchor] = useState<HTMLElement | null>(null);
@@ -110,6 +117,7 @@ export const RecFilterBar = ({
             )}
             <Badge badgeContent={activeCount} color="primary">
                 <Button
+                    ref={filtersButtonRef}
                     size="small"
                     variant="outlined"
                     startIcon={<FilterListIcon />}
@@ -118,6 +126,11 @@ export const RecFilterBar = ({
                     {t`Filters`}
                 </Button>
             </Badge>
+            {!!sortNote && (
+                <Typography variant="caption" data-sort-note sx={{ color: 'text.secondary' }}>
+                    {sortNote}
+                </Typography>
+            )}
             <Popover
                 open={!!anchor}
                 anchorEl={anchor}

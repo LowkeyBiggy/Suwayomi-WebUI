@@ -421,7 +421,7 @@ const runRefill = async (browser, label, pageErrors) => {
     check(
         label('refill: one service call for the rail (n=60); AniList details in two requests (50 ids at most each)'),
         service.calls.length === 1 &&
-            service.calls[0] === `/similar/v1/by-anilist/${SEED_ID}?n=${SERVICE_ITEMS}` &&
+            service.calls[0] === `/similar/v1/by-anilist/${SEED_ID}?n=${SERVICE_ITEMS}&offset=0` &&
             detailCalls.length === 2 &&
             detailCalls.every(({ variables }) => variables.ids.length <= 50) &&
             aniList.count('TsujiSimilarSeed') === 0,
@@ -462,7 +462,7 @@ const runRefill = async (browser, label, pageErrors) => {
     check(
         label(`theme: one more call (chip, n=60), the first ${CHIP_RAIL_SIZE} cards`),
         service.calls.length === 2 &&
-            service.calls[1] === `/similar/v1/by-anilist/${SEED_ID}?n=${SERVICE_ITEMS}&chip=${CHIP_FULL}` &&
+            service.calls[1] === `/similar/v1/by-anilist/${SEED_ID}?n=${SERVICE_ITEMS}&offset=0&chip=${CHIP_FULL}` &&
             themeShown.length === CHIP_RAIL_SIZE &&
             themeShown.at(-1) === `Theme ${CHIP_RAIL_SIZE}`,
         { calls: service.calls.slice(1), count: themeShown.length, last: themeShown.at(-1) },

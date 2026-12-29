@@ -12,12 +12,15 @@ import { parseSimilarAnswer } from '@/features/tsuji/similar/v2/similarApi.ts';
 /** Past this, Similar goes on without the service (the old pipeline, silently). */
 export const SIMILAR_SERVICE_TIMEOUT_MS = 4000;
 
-/** Good answers for the session, per call; a `partial` one (no AniList readers) is asked again next time. */
+/**
+ * Good first pages for the session, per call; a `partial` one (no AniList readers) is asked again next time. Later
+ * pages are kept by the list they belong to, while its page is open.
+ */
 const answers = new Map<string, SimilarAnswer>();
 const inFlight = new Map<string, Promise<SimilarAnswer | null>>();
 
 // Not tied to a caller's signal: a shared request outlives a remount (callers drop answers they no longer want).
-const request = async (url: string): Promise<SimilarAnswer | null> => {
+const request = async (url: string, shouldCache: boolean): Promise<SimilarAnswer | null> => {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(new Error('similar service timeout')), SIMILAR_SERVICE_TIMEOUT_MS);
     try {
@@ -30,7 +33,7 @@ const request = async (url: string): Promise<SimilarAnswer | null> => {
             return null;
         }
         const answer = parseSimilarAnswer(await response.json().catch(() => null));
-        if (answer && !answer.partial) {
+        if (answer && !answer.partial && shouldCache) {
             answers.set(url, answer);
         }
         return answer;
@@ -43,9 +46,14 @@ const request = async (url: string): Promise<SimilarAnswer | null> => {
 
 /**
  * One call to the Similar service (`base` = the relay, as the drop map uses it): the answer, or null on any non-200,
- * timeout or network error (the caller then falls back). One request at a time per call; `force` skips the cache.
+ * timeout or network error (the caller then falls back, or keeps the list it has). One request at a time per call;
+ * `force` skips the cache; `cache: false` (a later page) leaves the answer out of it.
  */
-export const fetchSimilar = (base: string, path: string, force = false): Promise<SimilarAnswer | null> => {
+export const fetchSimilar = (
+    base: string,
+    path: string,
+    { force = false, cache = true }: { force?: boolean; cache?: boolean } = {},
+): Promise<SimilarAnswer | null> => {
     const url = `${base.replace(/\/+$/, '')}${path}`;
     if (force) {
         answers.delete(url);
@@ -58,7 +66,7 @@ export const fetchSimilar = (base: string, path: string, force = false): Promise
     if (pending) {
         return pending;
     }
-    const answer = request(url).finally(() => inFlight.delete(url));
+    const answer = request(url, cache).finally(() => inFlight.delete(url));
     inFlight.set(url, answer);
     return answer;
 };

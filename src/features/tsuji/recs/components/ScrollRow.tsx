@@ -101,6 +101,9 @@ export const ScrollRow = ({ children, label }: { children: ReactNode; label: str
         };
     }, [updateEdges]);
 
+    // Cards added to the row (a list that keeps loading) move its end without resizing it.
+    useEffect(updateEdges);
+
     const page = (direction: -1 | 1) => {
         const row = rowRef.current;
         if (row) {

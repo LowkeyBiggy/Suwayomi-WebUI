@@ -35,13 +35,23 @@ export type SimilarItem = {
     url: string | null;
     cover: string | null;
     desc: string | null;
+    /** Theme lists: how many of the chosen themes are a real theme of the title (0: it only mentions one). */
+    matched: number | null;
 };
 
 export type SimilarAnswer = {
     seed: { baka: number | null; title: string | null; anilist: number | null };
     chips: SimilarChip[];
     chip: number | null;
+    /** The chosen themes, empty for the default list (and on a service without paging). */
+    selected: SimilarChip[];
     items: SimilarItem[];
+    /** Cards in the whole list for this seed and theme set; null on a service without paging (one call is all). */
+    total: number | null;
+    /** Where the next page starts; null when the list has ended, or the service has no paging. */
+    nextOffset: number | null;
+    /** `build.rank`: 2 on a service with several themes and paging. */
+    rank: number | null;
     /** AniList reader recommendations were not available: tags only (not cached). */
     partial: boolean;
     attribution: string | null;
@@ -50,12 +60,12 @@ export type SimilarAnswer = {
 
 export type SimilarSeed = { anilistId: number } | { title: string; type: SimilarSeedType | null };
 
-/** Theme chips shown above the rail. */
+/** Theme chips shown above the rail (the service takes up to eight at once). */
 export const MAX_CHIPS = 8;
-/** Cards shown: a rail, and a rail narrowed to one theme. */
+/** A service without paging (its answer has no `total`): cards shown, in a rail and in a rail narrowed to one theme. */
 export const RAIL_SIZE = 24;
 export const CHIP_RAIL_SIZE = 48;
-/** Cards asked for on every call (the most the service gives): the rail refills from them past the hidden ones. */
+/** Cards asked for on every call, one page (the most the service gives at once). */
 export const SERVICE_ITEMS = 60;
 
 /** Licence credit, shown on the About page (MangaBaka's data is CC BY-NC-SA 4.0). */
@@ -76,13 +86,22 @@ const toId = (value: unknown): number | null => {
     return id !== null && Number.isInteger(id) && id > 0 ? id : null;
 };
 
+/** A whole number from 0 (an offset, a count). */
+const toCount = (value: unknown): number | null => {
+    const count = toNumber(value);
+    return count !== null && Number.isInteger(count) && count >= 0 ? count : null;
+};
+
 const toText = (value: unknown): string | null => (typeof value === 'string' && value.trim() ? value.trim() : null);
 
 const toTexts = (value: unknown): string[] =>
     Array.isArray(value) ? value.flatMap((entry) => (toText(entry) ? [toText(entry)!] : [])) : [];
 
-/** `/similar/v1/...` for a seed, with a theme chip when one is active. */
-export const buildSimilarPath = (seed: SimilarSeed, chipId: number | null): string => {
+/**
+ * `/similar/v1/...` for a seed: one page of 60 from `offset`, narrowed to the chosen themes (`chip=` for one, which a
+ * service without several themes understands too, `chips=` for two or more; their order does not matter).
+ */
+export const buildSimilarPath = (seed: SimilarSeed, chipIds: readonly number[], offset: number): string => {
     const params = new URLSearchParams();
     let path: string;
     if ('anilistId' in seed) {
@@ -95,8 +114,14 @@ export const buildSimilarPath = (seed: SimilarSeed, chipId: number | null): stri
         }
     }
     params.set('n', String(SERVICE_ITEMS));
-    if (chipId !== null) {
-        params.set('chip', String(chipId));
+    params.set('offset', String(offset));
+    const ids = [...new Set(chipIds)].sort((a, b) => a - b);
+    if (ids.length === 1) {
+        params.set('chip', String(ids[0]));
+    }
+    if (ids.length > 1) {
+        // Commas as they are: the service splits on them.
+        return `${path}?${params.toString()}&chips=${ids.join(',')}`;
     }
     return `${path}?${params.toString()}`;
 };
@@ -125,10 +150,18 @@ const parseItem = (value: unknown): SimilarItem | null => {
         url: toText(value.url),
         cover: toText(value.cover),
         desc: toText(value.desc),
+        matched: toCount(value.matched),
     };
 };
 
-/** One service answer, or null when it isn't one. Items keep the service's order (the default "Best match"). */
+const parseChips = (value: unknown): SimilarChip[] =>
+    (Array.isArray(value) ? value : []).flatMap((entry) => {
+        const id = isRecord(entry) ? toId(entry.id) : null;
+        const name = isRecord(entry) ? toText(entry.name) : null;
+        return id !== null && name ? [{ id, name }] : [];
+    });
+
+/** One service answer (a page), or null when it isn't one. Items keep the service's order (the default "Best match"). */
 export const parseSimilarAnswer = (json: unknown): SimilarAnswer | null => {
     if (!isRecord(json) || !Array.isArray(json.items)) {
         return null;
@@ -143,16 +176,17 @@ export const parseSimilarAnswer = (json: unknown): SimilarAnswer | null => {
         seen.add(item.baka);
         return [item];
     });
-    const chips = (Array.isArray(json.chips) ? json.chips : []).flatMap((entry) => {
-        const id = isRecord(entry) ? toId(entry.id) : null;
-        const name = isRecord(entry) ? toText(entry.name) : null;
-        return id !== null && name ? [{ id, name }] : [];
-    });
+    // No `total`: a service without paging, which ignores `offset` (every call is its whole list).
+    const total = toCount(json.total);
     return {
         seed: { baka: toId(seed.baka), title: toText(seed.title), anilist: toId(seed.anilist) },
-        chips: chips.slice(0, MAX_CHIPS),
+        chips: parseChips(json.chips).slice(0, MAX_CHIPS),
         chip: toId(json.chip),
+        selected: parseChips(json.selected),
         items,
+        total,
+        nextOffset: total === null ? null : toCount(json.next_offset),
+        rank: isRecord(json.build) ? toNumber(json.build.rank) : null,
         partial: json.partial === true,
         attribution: toText(json.attribution),
         attributionUrl: toText(json.attribution_url),
@@ -160,8 +194,9 @@ export const parseSimilarAnswer = (json: unknown): SimilarAnswer | null => {
 };
 
 /**
- * The rail: the first `size` cards the reader's filters leave, in the service's order. Hidden cards (library, the
- * reader's list, type, minimum chapters) make room for the next ones instead of leaving the rail short.
+ * The rail of a service without paging: the first `size` cards the reader's filters leave, in the service's order.
+ * Hidden cards (library, the reader's list, type, minimum chapters) make room for the next ones instead of leaving the
+ * rail short.
  */
 export const takeRail = <Card>(cards: Card[], isVisible: (card: Card) => boolean, size: number): Card[] =>
     cards.filter(isVisible).slice(0, size);

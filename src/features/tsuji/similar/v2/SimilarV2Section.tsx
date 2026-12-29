@@ -6,10 +6,11 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
 
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
 import IconButton from '@mui/material/IconButton';
+import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 import RefreshIcon from '@mui/icons-material/Refresh';
@@ -23,8 +24,6 @@ import { RecCard, RecCardSkeleton } from '@/features/tsuji/recs/components/RecCa
 import { RecFilterBar } from '@/features/tsuji/recs/components/RecFilterBar.tsx';
 import { RecPreviewDialog, useRecPreview } from '@/features/tsuji/recs/components/RecPreviewDialog.tsx';
 import { useFindToRead, useLibraryIndex, useRecFilters } from '@/features/tsuji/recs/useRecsData.ts';
-import { ScrollRow } from '@/features/tsuji/recs/components/ScrollRow.tsx';
-import { CappedCardGrid } from '@/features/tsuji/recs/components/CardGrid.tsx';
 import { sortByMergedScore } from '@/features/tsuji/recs/mergedScore.ts';
 import { useSeen, useSeenActions } from '@/features/tsuji/seen/useSeen.tsx';
 import { MyListNotice } from '@/features/tsuji/seen/components/MyListNotice.tsx';
@@ -38,14 +37,20 @@ import {
 } from '@/features/tsuji/similar/SimilarSection.tsx';
 import type { SimilarChip } from '@/features/tsuji/similar/v2/similarApi.ts';
 import { CHIP_RAIL_SIZE, RAIL_SIZE, takeRail } from '@/features/tsuji/similar/v2/similarApi.ts';
+import { groupByMatched, isHiddenNoteShown } from '@/features/tsuji/similar/v2/similarPaging.ts';
 import { useSimilarService } from '@/features/tsuji/similar/v2/useSimilarService.ts';
+import type { ServiceCard } from '@/features/tsuji/similar/v2/useServiceCards.ts';
 import { useServiceCards } from '@/features/tsuji/similar/v2/useServiceCards.ts';
+import { SimilarCardList } from '@/features/tsuji/similar/v2/SimilarCardList.tsx';
 import { MangaBakaCredit } from '@/features/tsuji/similar/v2/MangaBakaCredit.tsx';
 
 const startYear = ({ startDate }: Pick<RecMedia, 'startDate'>) => startDate?.year ?? 0;
 
-/** "Best match" is the service's order; the other sorts work on the same cards (the rail, not all 60 asked for). */
-const sortServiceCards = (cards: RecMedia[], sort: RecSort): RecMedia[] => {
+/**
+ * "Best match" is the service's order; the other sorts order the cards loaded so far (the list has no fixed end, so
+ * there is no whole list to sort).
+ */
+const sortServiceCards = <Card extends RecMedia>(cards: Card[], sort: RecSort): Card[] => {
     switch (sort) {
         case 'BEST':
             return cards;
@@ -60,14 +65,17 @@ const sortServiceCards = (cards: RecMedia[], sort: RecSort): RecMedia[] => {
     }
 };
 
-/** Theme chips (up to 8): one taps the rail down to that theme, again back to all. */
+/**
+ * Theme chips (up to 8). Each tap adds or removes a theme: two or more narrow the list to the titles that have them
+ * all, then the ones that miss one, and so on.
+ */
 const ThemeChips = ({
     chips,
-    activeId,
+    activeIds,
     onToggle,
 }: {
     chips: SimilarChip[];
-    activeId: number | null;
+    activeIds: readonly number[];
     onToggle: (chipId: number) => void;
 }) => {
     const { t } = useLingui();
@@ -82,15 +90,18 @@ const ThemeChips = ({
                     label={name}
                     size="small"
                     clickable
-                    color={activeId === id ? 'primary' : 'default'}
-                    variant={activeId === id ? 'filled' : 'outlined'}
-                    aria-pressed={activeId === id}
+                    color={activeIds.includes(id) ? 'primary' : 'default'}
+                    variant={activeIds.includes(id) ? 'filled' : 'outlined'}
+                    aria-pressed={activeIds.includes(id)}
                     onClick={() => onToggle(id)}
                 />
             ))}
         </Stack>
     );
 };
+
+const NO_THEME_IDS: number[] = [];
+const NO_ITEMS: never[] = [];
 
 const isVisible =
     (
@@ -104,7 +115,8 @@ const isVisible =
 
 /**
  * Similar from the Similar service (Similar v2): stories like this one, each card saying why ("Doctors · Surgery",
- * "readers" when AniList readers recommend it), theme chips to narrow it, MangaBaka's credit in the header.
+ * "readers" when AniList readers recommend it), theme chips to narrow it (any number at once), MangaBaka's credit in
+ * the header. The list has no fixed end: it keeps loading as the reader goes on and gets less similar.
  */
 const ServiceSimilarSection = ({
     manga,
@@ -114,7 +126,7 @@ const ServiceSimilarSection = ({
     service: ReturnType<typeof useSimilarService>;
 }) => {
     const { t } = useLingui();
-    const { state, toggleChip, refresh, chips } = service;
+    const { state, toggleTheme, refresh, loadMore, chips } = service;
     const [layout, setLayout] = useSimilarLayout();
     const [filters, setFilters] = useRecFilters();
     const libraryIndex = useLibraryIndex();
@@ -122,22 +134,44 @@ const ServiceSimilarSection = ({
     const preview = useRecPreview();
     const seen = useSeen();
     const markSeen = useSeenActions();
+    const filtersButtonRef = useRef<HTMLButtonElement>(null);
 
-    const answer = state.status === 'ready' ? state.answer : null;
-    const cards = useServiceCards(answer);
-    const railSize = state.status === 'ready' && state.chipId !== null ? CHIP_RAIL_SIZE : RAIL_SIZE;
-    const shown = useMemo(
-        () =>
-            libraryIndex
-                ? sortServiceCards(takeRail(cards, isVisible(filters, libraryIndex, seen), railSize), filters.sort)
-                : [],
-        [cards, filters, libraryIndex, seen, railSize],
+    const list = state.status === 'ready' ? state.list : null;
+    const isPaged = state.status === 'ready' && state.isPaged;
+    const listThemeIds = state.status === 'ready' ? state.listThemeIds : NO_THEME_IDS;
+    // A service without paging names the chosen theme in the reason lines, as before.
+    const chosen = useMemo(
+        () => (isPaged ? chips.filter(({ id }) => listThemeIds.includes(id)) : []),
+        [isPaged, chips, listThemeIds],
     );
+    const { cards, isSettled } = useServiceCards(list?.items ?? NO_ITEMS, list?.first.items.length ?? 0, chosen);
+    const visible = useMemo(
+        () => (libraryIndex ? cards.filter(isVisible(filters, libraryIndex, seen)) : []),
+        [cards, filters, libraryIndex, seen],
+    );
+    const groups = useMemo(() => {
+        if (!isPaged) {
+            // One call is the whole list: the first 24 (48 for a theme) the filters leave.
+            const rail = sortServiceCards(
+                takeRail(visible, () => true, listThemeIds.length ? CHIP_RAIL_SIZE : RAIL_SIZE),
+                filters.sort,
+            );
+            return groupByMatched(rail, 0);
+        }
+        // Sorted inside each group: the titles with every chosen theme stay first under any sort.
+        return groupByMatched(visible, listThemeIds.length).map((group) => ({
+            ...group,
+            cards: sortServiceCards(group.cards, filters.sort),
+        }));
+    }, [visible, isPaged, listThemeIds, filters.sort]);
     const tagOptions = useMemo(() => getTagOptions(cards, filters.showAdult), [cards, filters.showAdult]);
     const sortOptions = REC_SORTS.map((value) => ({ value, label: t(REC_SORT_LABELS[value]) }));
-    const isLoading = state.status !== 'ready' || state.isChipLoading || !libraryIndex || !seen.isSettled;
+    const isLoading = state.status !== 'ready' || state.isThemeLoading || !libraryIndex || !seen.isSettled;
+    const loadedCount = cards.length;
+    const hiddenCount = loadedCount - visible.length;
+    const hasMore = !!list && list.nextOffset !== null;
 
-    const renderCard = (item: RecMedia) => (
+    const renderCard = (item: ServiceCard) => (
         <RecCard
             key={item.id}
             media={item}
@@ -148,29 +182,25 @@ const ServiceSimilarSection = ({
         />
     );
 
-    const body = (() => {
-        if (isLoading) {
-            return (
-                <SkeletonRow aria-busy>
-                    {SKELETON_KEYS.map((key) => (
-                        <RecCardSkeleton key={key} />
-                    ))}
-                </SkeletonRow>
-            );
-        }
-        if (!shown.length) {
-            return (
-                <Typography variant="body2" sx={{ color: 'text.secondary' }}>
-                    {t`Nothing left after filters.`}
-                </Typography>
-            );
-        }
-        return layout === 'grid' ? (
-            <CappedCardGrid items={shown} renderItem={renderCard} />
+    const body =
+        isLoading || !list || state.status !== 'ready' ? (
+            <SkeletonRow aria-busy>
+                {SKELETON_KEYS.map((key) => (
+                    <RecCardSkeleton key={key} />
+                ))}
+            </SkeletonRow>
         ) : (
-            <ScrollRow label={t`Similar titles`}>{shown.map(renderCard)}</ScrollRow>
+            <SimilarCardList
+                groups={groups}
+                chosenCount={listThemeIds.length}
+                layout={layout}
+                renderCard={renderCard}
+                listKey={state.listKey}
+                list={list}
+                isSettled={isSettled}
+                onLoadMore={loadMore}
+            />
         );
-    })();
 
     return (
         <Stack component="section" sx={{ gap: 1 }} aria-label={t`Similar`} data-similar-source="service">
@@ -179,7 +209,7 @@ const ServiceSimilarSection = ({
                     {t`Similar`}
                 </Typography>
                 <CommentsPill manga={manga} />
-                <MangaBakaCredit url={answer?.attributionUrl} />
+                <MangaBakaCredit url={list?.first.attributionUrl} />
                 <Button size="small" onClick={() => setLayout(layout === 'grid' ? 'row' : 'grid')} sx={{ ml: 'auto' }}>
                     {layout === 'grid' ? t`Show as row` : t`Show all`}
                 </Button>
@@ -191,7 +221,7 @@ const ServiceSimilarSection = ({
                     </span>
                 </CustomTooltip>
             </Stack>
-            {answer && (
+            {list && (
                 <RecFilterBar
                     filters={filters}
                     onFiltersChange={setFilters}
@@ -200,10 +230,29 @@ const ServiceSimilarSection = ({
                     onSortChange={(sort) => setFilters({ ...filters, sort: sort as RecSort })}
                     tagOptions={tagOptions}
                     showHiddenGems
+                    sortNote={hasMore && filters.sort !== 'BEST' ? t`Sorts the cards loaded so far` : undefined}
+                    filtersButtonRef={filtersButtonRef}
                 />
             )}
-            <ThemeChips chips={chips} activeId={state.status === 'ready' ? state.chipId : null} onToggle={toggleChip} />
-            {answer && <MyListNotice myList={seen.myList} />}
+            <ThemeChips
+                chips={chips}
+                activeIds={state.status === 'ready' ? state.themeIds : NO_THEME_IDS}
+                onToggle={toggleTheme}
+            />
+            {isPaged && !isLoading && isHiddenNoteShown(hiddenCount, loadedCount) && (
+                <Link
+                    component="button"
+                    type="button"
+                    variant="caption"
+                    underline="hover"
+                    data-hidden-note
+                    onClick={() => filtersButtonRef.current?.click()}
+                    sx={{ alignSelf: 'flex-start', color: 'text.secondary' }}
+                >
+                    {t`${hiddenCount} of ${loadedCount} hidden by your filters`}
+                </Link>
+            )}
+            {list && <MyListNotice myList={seen.myList} />}
             {body}
             <SeriesCommentsHost manga={manga} />
             <RecPreviewDialog

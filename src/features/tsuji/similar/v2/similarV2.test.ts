@@ -27,6 +27,20 @@ const { getComicType } = await import('@/features/tsuji/recs/media.ts');
 const { DEFAULT_REC_FILTERS, EMPTY_LIBRARY_INDEX, passesFilters } = await import('@/features/tsuji/recs/filters.ts');
 const { MatchedAniListIds } = await import('@/features/tsuji/recs/matchedAniListIds.ts');
 const { toServiceCard } = await import('@/features/tsuji/similar/v2/useServiceCards.ts');
+const {
+    appendPage,
+    canPage,
+    getPagingStep,
+    getThemeKey,
+    groupByMatched,
+    isHiddenNoteShown,
+    markFailed,
+    markLoading,
+    MAX_PAGES_IN_A_ROW,
+    startList,
+    toggleTheme,
+    withoutChosenThemes,
+} = await import('@/features/tsuji/similar/v2/similarPaging.ts');
 const { mergeTagRecall } = await import('@/features/tsuji/recs/tagRecall.ts');
 const { buildHydrateQuery } = await import('@/features/tsuji/recs/aniListQueries.ts');
 
@@ -115,13 +129,31 @@ describe('Similar service answers (Similar v2)', () => {
         expect(parseSimilarAnswer({ error: 'no_match' })).toBeNull();
     });
 
-    it('calls: by AniList id, else by title (and type when known), a chip for one theme; always the most (n=60)', () => {
-        expect(buildSimilarPath({ anilistId: 143956 }, null)).toBe('/similar/v1/by-anilist/143956?n=60');
-        expect(buildSimilarPath({ anilistId: 143956 }, 311)).toBe('/similar/v1/by-anilist/143956?n=60&chip=311');
-        expect(buildSimilarPath({ title: 'Hand Jumper', type: 'oel' }, null)).toBe(
-            '/similar/v1/by-title?q=Hand+Jumper&type=oel&n=60',
+    it('calls: by AniList id, else by title (and type when known), one page of 60 from an offset', () => {
+        expect(buildSimilarPath({ anilistId: 143956 }, [], 0)).toBe('/similar/v1/by-anilist/143956?n=60&offset=0');
+        expect(buildSimilarPath({ anilistId: 143956 }, [], 120)).toBe('/similar/v1/by-anilist/143956?n=60&offset=120');
+        expect(buildSimilarPath({ title: 'Hand Jumper', type: 'oel' }, [], 0)).toBe(
+            '/similar/v1/by-title?q=Hand+Jumper&type=oel&n=60&offset=0',
         );
-        expect(buildSimilarPath({ title: 'A & B', type: null }, null)).toBe('/similar/v1/by-title?q=A+%26+B&n=60');
+        expect(buildSimilarPath({ title: 'A & B', type: null }, [], 60)).toBe(
+            '/similar/v1/by-title?q=A+%26+B&n=60&offset=60',
+        );
+    });
+
+    it('themes: `chip=` for one (a service without several themes reads it too), `chips=` for two or more', () => {
+        expect(buildSimilarPath({ anilistId: 143956 }, [311], 0)).toBe(
+            '/similar/v1/by-anilist/143956?n=60&offset=0&chip=311',
+        );
+        expect(buildSimilarPath({ anilistId: 143956 }, [311, 3084], 0)).toBe(
+            '/similar/v1/by-anilist/143956?n=60&offset=0&chips=311,3084',
+        );
+        // The order of the taps does not matter: one call, one list, per set.
+        expect(buildSimilarPath({ anilistId: 143956 }, [5005, 311, 3084, 311], 60)).toBe(
+            '/similar/v1/by-anilist/143956?n=60&offset=60&chips=311,3084,5005',
+        );
+        expect(buildSimilarPath({ title: 'Eternal Club', type: 'manhua' }, [3084, 311], 0)).toBe(
+            '/similar/v1/by-title?q=Eternal+Club&type=manhua&n=60&offset=0&chips=311,3084',
+        );
     });
 
     it('the rail refills past hidden cards: the first 24 the filters leave, in order; fewer when the answer runs out', () => {
@@ -185,6 +217,207 @@ describe('Similar service answers (Similar v2)', () => {
         expect(passes(card, ['MANHWA', 'MANHUA'])).toBe(false);
         expect(passes(card, ['MANHWA', 'MANHUA', 'OEL'])).toBe(true);
         expect(passes(toServiceCard(legendary, null), ['OEL'])).toBe(false);
+    });
+});
+
+/** A page as a service with paging sends it: `count` cards from `offset` of a list of `total`. */
+const pageOf = (
+    offset: number,
+    count: number,
+    total: number,
+    {
+        selected = [] as { id: number; name: string }[],
+        matched = (_position: number): number | undefined => undefined,
+    } = {},
+) => ({
+    ...ETERNAL_CLUB,
+    chip: selected.length === 1 ? selected[0].id : null,
+    selected,
+    offset,
+    total,
+    next_offset: offset + count < total ? offset + count : null,
+    build: { rank: 2 },
+    items: Array.from({ length: count }, (_, index) => ({
+        ...ETERNAL_CLUB.items[0],
+        baka: 1000 + offset + index,
+        title: `Card ${offset + index + 1}`,
+        anilist: 50_000 + offset + index,
+        ids: { anilist: 50_000 + offset + index },
+        matched: matched(offset + index),
+    })),
+});
+
+const card = (id: number, matched: number | null) => ({ id, matched });
+
+describe('Similar: several themes and a list that keeps going', () => {
+    const TIME = { id: 311, name: 'Time Manipulation' };
+    const MONEY = { id: 3084, name: 'Money' };
+    const TRADING = { id: 5005, name: 'Trading' };
+
+    it('reads total, next_offset, selected, matched and build.rank from a page', () => {
+        const page = parseSimilarAnswer(
+            pageOf(60, 60, 3537, { selected: [TIME, MONEY], matched: (position) => (position < 84 ? 2 : 1) }),
+        )!;
+        expect(page).toMatchObject({ total: 3537, nextOffset: 120, rank: 2, selected: [TIME, MONEY], chip: null });
+        expect(page.items).toHaveLength(60);
+        expect(page.items[0].matched).toBe(2);
+        expect(page.items[24].matched).toBe(1);
+        // The last page: next_offset null.
+        expect(parseSimilarAnswer(pageOf(3480, 57, 3537))!.nextOffset).toBeNull();
+        // The default list: no themes, no matched.
+        const first = parseSimilarAnswer(pageOf(0, 60, 7199))!;
+        expect(first).toMatchObject({ selected: [], total: 7199, nextOffset: 60 });
+        expect(first.items[0].matched).toBeNull();
+    });
+
+    it('paging: pages go on the end in order, the list ends at next_offset null', () => {
+        let list = startList(parseSimilarAnswer(pageOf(0, 60, 150))!);
+        expect(list).toMatchObject({ nextOffset: 60, status: 'idle' });
+        expect(list.items).toHaveLength(60);
+
+        list = markLoading(list);
+        expect(list.status).toBe('loading');
+        list = appendPage(list, parseSimilarAnswer(pageOf(60, 60, 150))!, 60);
+        expect(list).toMatchObject({ nextOffset: 120, status: 'idle' });
+        expect(list.items.map(({ title }) => title)).toEqual(Array.from({ length: 120 }, (_, i) => `Card ${i + 1}`));
+
+        list = appendPage(markLoading(list), parseSimilarAnswer(pageOf(120, 30, 150))!, 120);
+        expect(list.nextOffset).toBeNull();
+        expect(list.items).toHaveLength(150);
+        // The first page's answer stays the list's own (chips, credit).
+        expect(list.first.chips).toEqual([
+            { id: 311, name: 'Time Manipulation' },
+            { id: 12, name: 'Murim' },
+        ]);
+    });
+
+    it('paging: a card already in the list is dropped (the index was rebuilt between two pages)', () => {
+        const list = startList(parseSimilarAnswer(pageOf(0, 60, 200))!);
+        // The rebuild moved everything down by three: the page starts with three cards of the first page.
+        const shifted = parseSimilarAnswer(pageOf(57, 60, 200))!;
+        const next = appendPage(list, shifted, 60);
+        expect(next.items).toHaveLength(117);
+        expect(new Set(next.items.map(({ baka }) => baka)).size).toBe(117);
+        // Two MangaBaka entries of one AniList series are one card.
+        const twin = { ...shifted.items[10], baka: 999_999 };
+        expect(appendPage(list, { ...shifted, items: [twin, ...shifted.items] }, 60).items).toHaveLength(117);
+        // A page of nothing but repeats adds nothing and still moves on.
+        const repeat = appendPage(list, parseSimilarAnswer(pageOf(0, 60, 200))!, 60);
+        expect(repeat.items).toHaveLength(60);
+        expect(repeat.nextOffset).toBeNull();
+    });
+
+    it('paging: a failed page keeps the list and can be asked for again; an offset that does not move ends it', () => {
+        const list = startList(parseSimilarAnswer(pageOf(0, 60, 200))!);
+        const failed = markFailed(markLoading(list));
+        expect(failed).toMatchObject({ status: 'failed', nextOffset: 60 });
+        expect(failed.items).toBe(list.items);
+        const retried = appendPage(markLoading(failed), parseSimilarAnswer(pageOf(60, 60, 200))!, 60);
+        expect(retried).toMatchObject({ status: 'idle', nextOffset: 120 });
+        expect(retried.items).toHaveLength(120);
+        // A page that says "next: where you just asked" would loop.
+        const stuck = { ...parseSimilarAnswer(pageOf(60, 60, 200))!, nextOffset: 60 };
+        expect(appendPage(list, stuck, 60).nextOffset).toBeNull();
+    });
+
+    it('when to ask for the next page: a screen not full or the end near, three pages in a row at most', () => {
+        const more = { nextOffset: 60, status: 'idle' } as const;
+        const step = (overrides: Partial<Parameters<typeof getPagingStep>[0]>) =>
+            getPagingStep({ list: more, isSettled: true, wantsMore: true, pagesInARow: 0, ...overrides });
+        expect(MAX_PAGES_IN_A_ROW).toBe(3);
+        expect(step({})).toBe('load');
+        expect(step({ pagesInARow: 2 })).toBe('load');
+        // Three pages in a row brought too little: "Keep looking" takes over.
+        expect(step({ pagesInARow: 3 })).toBe('paused');
+        // Enough on screen and the end out of sight.
+        expect(step({ wantsMore: false })).toBe('wait');
+        expect(step({ wantsMore: false, pagesInARow: 3 })).toBe('wait');
+        // A page on its way, or its cards still without chapter counts: wait for it.
+        expect(step({ list: { nextOffset: 60, status: 'loading' } })).toBe('wait');
+        expect(step({ isSettled: false })).toBe('wait');
+        // The list has ended.
+        expect(step({ list: { nextOffset: null, status: 'idle' } })).toBe('wait');
+        // A failed page waits for the reader ("Keep looking", or scrolling to the end again).
+        expect(step({ list: { nextOffset: 60, status: 'failed' }, pagesInARow: 1 })).toBe('paused');
+        expect(step({ list: { nextOffset: 60, status: 'failed' }, pagesInARow: 0 })).toBe('load');
+    });
+
+    it('theme chips add up; each set has one key whatever the order of the taps', () => {
+        expect(toggleTheme([], 311, true)).toEqual([311]);
+        expect(toggleTheme([311], 3084, true)).toEqual([311, 3084]);
+        expect(toggleTheme([311, 3084], 5005, true)).toEqual([311, 3084, 5005]);
+        expect(toggleTheme([311, 3084, 5005], 5005, true)).toEqual([311, 3084]);
+        expect(toggleTheme([311, 3084], 311, true)).toEqual([3084]);
+        expect(getThemeKey([5005, 311, 3084])).toBe(getThemeKey([311, 3084, 5005]));
+        expect(getThemeKey([311, 3084])).toBe('311,3084');
+        expect(getThemeKey([])).toBe('');
+    });
+
+    it('group labels: all of the chosen themes first, then one fewer, down to "mentions"; none for one theme', () => {
+        const three = [card(1, 3), card(2, 3), card(3, 3), card(4, 2), card(5, 2), card(6, 1), card(7, 0)];
+        expect(groupByMatched(three, 3).map(({ matched, cards }) => [matched, cards.map(({ id }) => id)])).toEqual([
+            [3, [1, 2, 3]],
+            [2, [4, 5]],
+            [1, [6]],
+            [0, [7]],
+        ]);
+        // A group the filters emptied is left out; a card without a count only mentions the themes.
+        expect(groupByMatched([card(1, 2), card(2, 0), card(3, null)], 2).map(({ matched }) => matched)).toEqual([
+            2, 0,
+        ]);
+        // One theme or none: one list, no label.
+        expect(groupByMatched([card(1, 1), card(2, 0)], 1)).toEqual([
+            { matched: null, cards: [card(1, 1), card(2, 0)] },
+        ]);
+        expect(groupByMatched([card(1, null)], 0)).toEqual([{ matched: null, cards: [card(1, null)] }]);
+        expect(groupByMatched([], 2)).toEqual([]);
+    });
+
+    it('reason lines in a theme list leave the chosen themes out', () => {
+        expect(withoutChosenThemes(['Time Manipulation', 'Money', 'Regression'], [TIME, MONEY])).toEqual([
+            'Regression',
+        ]);
+        expect(withoutChosenThemes(['time manipulation ', 'Trading'], [TIME])).toEqual(['Trading']);
+        expect(withoutChosenThemes(['Trading'], [])).toEqual(['Trading']);
+        const item = { ...parseSimilarAnswer(ETERNAL_CLUB)!.items[0], why: ['Trading', 'Economics'], matched: 2 };
+        expect(toServiceCard(item, null, [TRADING])).toMatchObject({
+            reason: { why: ['Economics'], readers: true },
+            matched: 2,
+        });
+    });
+
+    it('"hidden by your filters" shows when the filters hide half or more of what is loaded', () => {
+        expect(isHiddenNoteShown(42, 60)).toBe(true);
+        expect(isHiddenNoteShown(30, 60)).toBe(true);
+        expect(isHiddenNoteShown(12, 60)).toBe(false);
+        expect(isHiddenNoteShown(0, 0)).toBe(false);
+    });
+
+    it("a service without paging (today's recorded answer, no `total`): one theme at a time, one call, no paging", () => {
+        const answer = parseSimilarAnswer(ETERNAL_CLUB)!;
+        expect(answer).toMatchObject({ total: null, nextOffset: null, selected: [], rank: null });
+        expect(canPage(answer)).toBe(false);
+        expect(canPage(parseSimilarAnswer(pageOf(0, 60, 150))!)).toBe(true);
+        // Even with a next_offset in it, an answer without `total` is the whole list.
+        expect(parseSimilarAnswer({ ...ETERNAL_CLUB, next_offset: 60 })!.nextOffset).toBeNull();
+
+        // The same cards as before, and nothing more to ask for.
+        const list = startList(answer);
+        expect(list.items.map(({ baka }) => baka)).toEqual([125, 128]);
+        expect(list.nextOffset).toBeNull();
+        expect(getPagingStep({ list, isSettled: true, wantsMore: true, pagesInARow: 0 })).toBe('wait');
+
+        // Single-select: another chip replaces the active one, the same chip again goes back to all.
+        expect(toggleTheme([], 311, false)).toEqual([311]);
+        expect(toggleTheme([311], 12, false)).toEqual([12]);
+        expect(toggleTheme([12], 12, false)).toEqual([]);
+        // The one theme goes out as `chip=`, which that service reads.
+        expect(buildSimilarPath({ anilistId: 143956 }, toggleTheme([311], 12, false), 0)).toBe(
+            '/similar/v1/by-anilist/143956?n=60&offset=0&chip=12',
+        );
+        // No group label and the reason line as it was (the chosen theme is not taken out).
+        expect(groupByMatched(list.items, 1)).toHaveLength(1);
+        expect(toServiceCard(list.items[1], null).reason).toEqual({ why: ['Time Manipulation'], readers: false });
     });
 });
 

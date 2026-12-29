@@ -15,12 +15,13 @@ import { useLingui } from '@lingui/react/macro';
 import { REC_CARD_WIDTH } from '@/features/tsuji/recs/components/RecCard.tsx';
 import { getGridCap } from '@/features/tsuji/recs/scrollRow.ts';
 
-const GAP_SPACING = 1.5;
+export const CARD_GRID_GAP = 1.5;
 
-const Grid = styled('div')(({ theme }) => ({
+/** Wrapped cards, as many columns as fit. */
+export const CardGrid = styled('div')(({ theme }) => ({
     display: 'grid',
     gridTemplateColumns: `repeat(auto-fill, ${REC_CARD_WIDTH}px)`,
-    gap: theme.spacing(GAP_SPACING),
+    gap: theme.spacing(CARD_GRID_GAP),
     justifyContent: 'start',
 }));
 
@@ -31,7 +32,7 @@ export const CappedCardGrid = <T,>({ items, renderItem }: { items: T[]; renderIt
     const gridRef = useRef<HTMLDivElement>(null);
     const [cap, setCap] = useState<number>(Number.POSITIVE_INFINITY);
     const [isExpanded, setIsExpanded] = useState(false);
-    const gap = Number.parseFloat(theme.spacing(GAP_SPACING));
+    const gap = Number.parseFloat(theme.spacing(CARD_GRID_GAP));
 
     const measure = useCallback(() => {
         const width = gridRef.current?.clientWidth;
@@ -56,7 +57,7 @@ export const CappedCardGrid = <T,>({ items, renderItem }: { items: T[]; renderIt
 
     return (
         <Stack sx={{ gap: 1 }}>
-            <Grid ref={gridRef}>{visible.map(renderItem)}</Grid>
+            <CardGrid ref={gridRef}>{visible.map(renderItem)}</CardGrid>
             {hiddenCount > 0 && (
                 <Button size="small" onClick={() => setIsExpanded(true)} sx={{ alignSelf: 'flex-start' }}>
                     {t`More (${hiddenCount})`}

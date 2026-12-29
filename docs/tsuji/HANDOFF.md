@@ -4,13 +4,13 @@ Everything a new session needs to continue this fork. The fork adds a small set 
 the owner's Makimono Android fork) to Suwayomi-WebUI and is served by the owner's Suwayomi-Server as the **Custom**
 WebUI flavor. Current plan and last execution report: [PLAN.md](PLAN.md).
 
-## State (2026-12-28)
+## State (2026-12-29)
 
-| Branch             | Commit                     | What                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| ------------------ | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `custom`           | `3ab7db03` (r3483, Latest) | Briefs #1-#21, MTL read-ahead, reader resume, translated drop notes, Comick unlinked entries, drop rate v6, library Play resume, Similar v2 (the Similar service first, reason lines, theme chips, refill after filters, English original type). Similar v2 shipped 2026-12-27, live check passed but for one ranking miss (open item 9). Unread badge twins shipped 2026-12-28 (r3477). For You: the English original fix and the "English originals" row shipped 2026-12-28 (r3480), the row's fixes after the phone check the same day (r3483). |
-| `chore/docs-r3483` | this                       | Docs only: r3483 shipped. Rides along with the next ship: branch the next feature off it.                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `master`           | upstream                   | Untouched mirror of Suwayomi/Suwayomi-WebUI. Never push to it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| Branch                      | Commit                     | What                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| --------------------------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `custom`                    | `3ab7db03` (r3483, Latest) | Briefs #1-#21, MTL read-ahead, reader resume, translated drop notes, Comick unlinked entries, drop rate v6, library Play resume, Similar v2 (the Similar service first, reason lines, theme chips, refill after filters, English original type). Similar v2 shipped 2026-12-27, live check passed but for one ranking miss (open item 9). Unread badge twins shipped 2026-12-28 (r3477). For You: the English original fix and the "English originals" row shipped 2026-12-28 (r3480), the row's fixes after the phone check the same day (r3483). |
+| `feat/similar-chips-scroll` | this (draft pull request)  | Similar: any number of theme chips, a list that keeps loading. Built on mocks, **not checked live, not shipped**. Carries the r3483 docs note (branched off `chore/docs-r3483`).                                                                                                                                                                                                                                                                                                                                                                   |
+| `master`                    | upstream                   | Untouched mirror of Suwayomi/Suwayomi-WebUI. Never push to it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 
 Server: Suwayomi-Server **v2.4.2366** (upgraded 2026-10-19 from v2.3.2243; r3401 verified on it 2026-10-20), flavor
 Custom. MangaFire is gone (library on Atsumaru, Comix, ...); 32 raw sources (KR/JP/CN) installed, linked and
@@ -20,6 +20,22 @@ Remotes: `origin` = Tsuji-Hub/Suwayomi-WebUI (public fork; GitHub now redirects 
 see Traps), `upstream` = Suwayomi/Suwayomi-WebUI. GitHub's default branch is `custom` (since 2026-12-27), so a
 fresh clone starts on it; on the repo's home page never use Sync fork, Discard commits or Contribute: they act on
 `custom` against upstream's master.
+
+## In progress: Similar with several themes and no end (`feat/similar-chips-scroll`)
+
+PLAN.md, "Similar: several themes at once and a list that keeps going" (build items, contract, acceptance list).
+The owner's decisions (2026-12-29): no cap on the list, any number of theme chips. The Similar service gains paging
+(`offset`, `total`, `next_offset`) and several themes (`chips=`, `selected`, `matched`); that side is Cowork's and was
+not live when this was built, so it is coded against the contract and tested on a fake.
+
+- Code: `similar/v2/similarPaging.ts` (pure: lists, when to load, groups), `useSimilarService.ts` (a list per set of
+  themes), `SimilarCardList.tsx` (row or grid, the end of the list, "Keep looking"), `useServiceCards.ts` (details
+  kept across pages), `SimilarV2Section.tsx` (chips, the hidden line, the sort note).
+- An answer without `total` is the old service: Similar then works as on r3483 (one chip, one call, 24 or 48 cards).
+  So the build is safe to deploy before the new service.
+- Verified on mocks only: unit tests and `similar-chips-scroll.e2e.mjs` (28 checks; 22 fail on the r3483 build).
+- **Next:** Cowork deploys the prerelease and runs PLAN.md's acceptance 1 to 8 and 10 against the live service; the
+  owner says "ship". Not checked anywhere: a real phone, Firefox outside CI, the owner's Top rated sort on a long list.
 
 ## Shipped: the row after the phone check (r3483)
 

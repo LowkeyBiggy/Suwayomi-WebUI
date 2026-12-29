@@ -410,6 +410,10 @@ msgstr "{finished} % finished · {onHold} % on hold"
 msgid "{firstOut} came out first on most of them, which pulls votes its way"
 msgstr "{firstOut} came out first on most of them, which pulls votes its way"
 
+#: src/features/tsuji/similar/v2/SimilarV2Section.tsx
+msgid "{hiddenCount} of {loadedCount} hidden by your filters"
+msgstr "{hiddenCount} of {loadedCount} hidden by your filters"
+
 #: src/features/extension/store/screens/ExtensionStores.tsx
 msgid "{installedExtensionCount, plural, one {# installed} other {# installed}}"
 msgstr "{installedExtensionCount, plural, one {# installed} other {# installed}}"
@@ -417,6 +421,10 @@ msgstr "{installedExtensionCount, plural, one {# installed} other {# installed}}
 #: src/features/tsuji/seen/components/TsujiSettingsDialog.tsx
 msgid "{markCount, plural, one {# title marked read or not interested} other {# titles marked read or not interested}}"
 msgstr "{markCount, plural, one {# title marked read or not interested} other {# titles marked read or not interested}}"
+
+#: src/features/tsuji/similar/v2/SimilarCardList.tsx
+msgid "{matched} of {chosenCount} themes"
+msgstr "{matched} of {chosenCount} themes"
 
 #: src/features/chapter/components/ChapterList.tsx
 #: src/features/chapter/components/MissingChaptersInfoSeparator.tsx
@@ -612,6 +620,10 @@ msgstr "All"
 #: src/features/tsuji/raws/components/RawChips.tsx
 msgid "All {0}"
 msgstr "All {0}"
+
+#: src/features/tsuji/similar/v2/SimilarCardList.tsx
+msgid "All {chosenCount} themes"
+msgstr "All {chosenCount} themes"
 
 #: src/features/downloads/screens/DownloadSettings.tsx
 msgid "Allow deleting bookmarked chapters"
@@ -2860,6 +2872,10 @@ msgstr "JWT refresh token expiry"
 msgid "Keep local"
 msgstr "Keep local"
 
+#: src/features/tsuji/similar/v2/SimilarCardList.tsx
+msgid "Keep looking"
+msgstr "Keep looking"
+
 #: src/features/reader/settings/behaviour/ReaderBehaviourSettings.tsx
 msgid "Keep previous and upcoming chapters visible while reading in continuous reading modes, allowing seamless scrolling between chapters."
 msgstr "Keep previous and upcoming chapters visible while reading in continuous reading modes, allowing seamless scrolling between chapters."
@@ -3263,6 +3279,10 @@ msgstr "Maximum size of all log files"
 msgid "Medium"
 msgstr "Medium"
 
+#: src/features/tsuji/similar/v2/SimilarCardList.tsx
+msgid "Mentions these themes"
+msgstr "Mentions these themes"
+
 #: src/features/reader/tap-zones/ReaderTapZone.constants.ts
 msgid "Menu"
 msgstr "Menu"
@@ -3369,8 +3389,13 @@ msgstr "Modern"
 
 #: src/features/navigation-bar/NavigationBar.constants.ts
 #: src/features/settings/screens/More.tsx
+#: src/features/tsuji/similar/v2/SimilarCardList.tsx
 msgid "More"
 msgstr "More"
+
+#: src/features/tsuji/similar/v2/SimilarCardList.tsx
+msgid "More ({cappedCount})"
+msgstr "More ({cappedCount})"
 
 #: src/features/tsuji/recs/components/CardGrid.tsx
 msgid "More ({hiddenCount})"
@@ -3614,7 +3639,7 @@ msgstr "Not yet released"
 
 #: src/features/tsuji/forYou/components/ForYouTab.tsx
 #: src/features/tsuji/similar/SimilarSection.tsx
-#: src/features/tsuji/similar/v2/SimilarV2Section.tsx
+#: src/features/tsuji/similar/v2/SimilarCardList.tsx
 msgid "Nothing left after filters."
 msgstr "Nothing left after filters."
 
@@ -4707,7 +4732,7 @@ msgid "Similar"
 msgstr "Similar"
 
 #: src/features/tsuji/similar/SimilarSection.tsx
-#: src/features/tsuji/similar/v2/SimilarV2Section.tsx
+#: src/features/tsuji/similar/v2/SimilarCardList.tsx
 msgid "Similar titles"
 msgstr "Similar titles"
 
@@ -4784,6 +4809,10 @@ msgstr ""
 #: src/features/tsuji/recs/components/RecFilterBar.tsx
 msgid "Sort"
 msgstr "Sort"
+
+#: src/features/tsuji/similar/v2/SimilarV2Section.tsx
+msgid "Sorts the cards loaded so far"
+msgstr "Sorts the cards loaded so far"
 
 #: src/features/browse/screens/Browse.tsx
 #: src/features/browse/screens/BrowseSettings.tsx

@@ -392,7 +392,7 @@ const runBrowser = async (browserName) => {
     check(
         label('one service call for the rail, no AniList recommendation calls'),
         service.state.calls.length === 1 &&
-            service.state.calls[0] === `/similar/v1/by-anilist/${SEED_ID}?n=60` &&
+            service.state.calls[0] === `/similar/v1/by-anilist/${SEED_ID}?n=60&offset=0` &&
             recommendationCalls() === 0,
         { calls: service.state.calls, operations: aniList.calls.map(({ operation }) => operation) },
     );
@@ -408,7 +408,7 @@ const runBrowser = async (browserName) => {
     check(
         label("chip: one more call (chip=311), the theme's cards with Hand Jumper, the chip active"),
         service.state.calls.length === 2 &&
-            service.state.calls[1] === `/similar/v1/by-anilist/${SEED_ID}?n=60&chip=${CHIP_ID}` &&
+            service.state.calls[1] === `/similar/v1/by-anilist/${SEED_ID}?n=60&offset=0&chip=${CHIP_ID}` &&
             JSON.stringify(chipShown) === JSON.stringify(['Time Loop Doctor', 'Hand Jumper']) &&
             (await chip.getAttribute('aria-pressed')) === 'true',
         { calls: service.state.calls, chipShown },
@@ -435,7 +435,7 @@ const runBrowser = async (browserName) => {
     await page.waitForTimeout(2500);
     check(
         label('no AniList id: by title, with the type from the genres'),
-        service.state.calls.includes('/similar/v1/by-title?q=Title+Only+Seed&type=manhwa&n=60'),
+        service.state.calls.includes('/similar/v1/by-title?q=Title+Only+Seed&type=manhwa&n=60&offset=0'),
         service.state.calls,
     );
 
