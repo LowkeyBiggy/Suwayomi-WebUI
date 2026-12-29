@@ -6,7 +6,7 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
 
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ComicType, RecMedia } from '@/features/tsuji/recs/Recs.types.ts';
 
 vi.mock('@/features/tsuji/services/TsujiCache.ts', () => ({
@@ -23,6 +23,7 @@ const {
     takeRail,
     toBakaSeries,
 } = await import('@/features/tsuji/similar/v2/similarApi.ts');
+const { fetchSimilar, resetSimilarCache } = await import('@/features/tsuji/similar/v2/similarClient.ts');
 const { getComicType } = await import('@/features/tsuji/recs/media.ts');
 const { DEFAULT_REC_FILTERS, EMPTY_LIBRARY_INDEX, passesFilters } = await import('@/features/tsuji/recs/filters.ts');
 const { MatchedAniListIds } = await import('@/features/tsuji/recs/matchedAniListIds.ts');
@@ -418,6 +419,32 @@ describe('Similar: several themes and a list that keeps going', () => {
         // No group label and the reason line as it was (the chosen theme is not taken out).
         expect(groupByMatched(list.items, 1)).toHaveLength(1);
         expect(toServiceCard(list.items[1], null).reason).toEqual({ why: ['Time Manipulation'], readers: false });
+    });
+});
+
+describe("the relay's rate limit (503 with an HTML body)", () => {
+    afterEach(() => {
+        vi.unstubAllGlobals();
+        resetSimilarCache();
+    });
+
+    it('is no answer: the body is never read, nothing is cached, the same page can be asked for again', async () => {
+        const readBody = vi.fn(() => Promise.reject(new SyntaxError('Unexpected token <')));
+        const limited = { status: 503, json: readBody, text: readBody };
+        const page = { status: 200, json: () => Promise.resolve(pageOf(60, 60, 200)) };
+        const fetchMock = vi.fn().mockResolvedValueOnce(limited).mockResolvedValueOnce(page);
+        vi.stubGlobal('fetch', fetchMock);
+
+        const list = startList(parseSimilarAnswer(pageOf(0, 60, 200))!);
+        const path = buildSimilarPath({ anilistId: 143956 }, [], list.nextOffset!);
+        expect(await fetchSimilar('http://relay.test', path, { cache: false })).toBeNull();
+        expect(readBody).not.toHaveBeenCalled();
+        const failed = markFailed(markLoading(list));
+        expect(failed.items).toBe(list.items);
+
+        const retried = await fetchSimilar('http://relay.test', path, { cache: false });
+        expect(fetchMock).toHaveBeenCalledTimes(2);
+        expect(appendPage(markLoading(failed), retried!, 60).items).toHaveLength(120);
     });
 });
 

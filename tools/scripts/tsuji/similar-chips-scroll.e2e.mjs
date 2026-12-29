@@ -176,7 +176,7 @@ const keyOf = (url) => {
 
 /**
  * The service with paging. `repeatAt`: the page from that offset starts three cards early (the weekly rebuild moved
- * the list between two pages). `fail(call)`: answer 503 for that call.
+ * the list between two pages). `fail(call)`: that call gets the relay's 503.
  */
 const createService = ({ repeatAt = null } = {}) => {
     const calls = [];
@@ -188,7 +188,8 @@ const createService = ({ repeatAt = null } = {}) => {
             return { status: 404, body: { error: 'no_match' } };
         }
         if (state.fail(call)) {
-            return { status: 503, body: { error: 'lookup_unavailable' } };
+            // The relay's rate limit: an HTML page, not JSON.
+            return { status: 503, html: '<html><body><h1>503 Service Temporarily Unavailable</h1></body></html>' };
         }
         const key = keyOf(url);
         const list = LISTS[key];
@@ -340,7 +341,10 @@ const openContext = async (browser, { server, service, aniList, isBlockedWrite =
         }
         if (url.origin === RELAY) {
             if (url.pathname.startsWith('/similar/')) {
-                const { status, body } = service.answerFor(url);
+                const { status, body, html } = service.answerFor(url);
+                if (html) {
+                    return route.fulfill({ status, headers: { ...CORS, 'content-type': 'text/html' }, body: html });
+                }
                 return route.fulfill({
                     status,
                     headers: { ...CORS, 'content-type': 'application/json' },

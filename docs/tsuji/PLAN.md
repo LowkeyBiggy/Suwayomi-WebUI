@@ -79,15 +79,18 @@ Paging is stable inside one index build; the index is rebuilt weekly, so a page 
     new page's are on their way (they were dropped whenever the ids changed).
 11. **Old service** (no `total`): one theme at a time (another chip replaces it), one call per list, the first 24 or
     48 the filters leave, no group label, no hidden line, no sort note, the chosen theme still in the reason line.
-12. **Fallback and privacy unchanged**: no answer means the old pipeline; only the tracker id or title and the theme
+12. **Rate limit**: the relay takes about 120 calls a minute per client (burst 60), then answers 503 with an HTML body.
+    Any status but 200 is no answer and its body is never read (`similarClient.ts`): a later page fails as in 3, a new
+    theme set as in 5, and the first call of a visit falls back to the old pipeline.
+13. **Fallback and privacy unchanged**: no answer means the old pipeline; only the tracker id or title and the theme
     ids are sent. `tsuji_recFilters` is written only when the reader changes a filter or the sort.
 
 Upstream files touched: none. Shared fork components: `RecFilterBar` (optional `sortNote`, `filtersButtonRef`),
 `ScrollRow` (edge arrows follow cards added to the row), `CardGrid` (the styled grid is exported).
 
-**Tests**: unit (`similarV2.test.ts`, 11 new: paths for one theme, several and an offset; the page fields; append,
+**Tests**: unit (`similarV2.test.ts`, 12 new: paths for one theme, several and an offset; the page fields; append,
 repeats, the end, a failed page; when to load and when to pause; chip sets and their key; group labels; reason lines;
-the hidden line; today's recorded answer without `total`). e2e `similar-chips-scroll.e2e.mjs` (28 checks, a fake
+the hidden line; today's recorded answer without `total`; the relay's 503 with HTML). e2e `similar-chips-scroll.e2e.mjs` (28 checks, a fake
 service with paging shaped like Cowork's numbers: Eternal Club's eight themes, 42 of 60 hidden as 26 by type, 4 short,
 4 in the library, 8 on the list): the row, the hidden line, paging with a repeated card, one, two and three themes,
 unpicking without a call, sort inside groups, the grid narrow and wide, a filter that hides nearly everything, a
