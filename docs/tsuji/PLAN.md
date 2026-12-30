@@ -16,7 +16,8 @@ Working plan for the current feature and the report of its last run. State, rule
 
 # Similar: several themes at once and a list that keeps going (branch `feat/similar-chips-scroll`)
 
-**Built 2026-12-29, not checked live, not shipped.** Brief `Suwayomi_Prompt-WebUI22-SimilarChipsScroll_v1.md` (the
+**Shipped 2026-12-30 as r3487** (`custom` at `bc44597b`, pull request 6). Cowork's live check passed items 1 to 8 and
+10; result and what it did not cover: HANDOFF.md. Brief `Suwayomi_Prompt-WebUI22-SimilarChipsScroll_v1.md` (the
 owner's decisions of 2026-12-29: no cap on the list, any number of theme chips, for the default list and for theme
 lists, in both apps). Makimono builds the same from its own brief; the two threads agreed the wording.
 
