@@ -31,6 +31,8 @@ import type {
 } from '@/features/manga/Manga.types.ts';
 import { SearchParam } from '@/base/Base.types.ts';
 import { tsujiSortLibrary } from '@/features/tsuji/drops/librarySort.ts';
+import { passesLibraryStatus } from '@/features/tsuji/library/libraryStalled.ts';
+import type { DropIndex } from '@/features/tsuji/drops/drops.ts';
 import { useDropIndex } from '@/features/tsuji/drops/dropService.ts';
 
 const triStateFilter = (
@@ -134,7 +136,8 @@ type TMangaFilterOptions = Pick<
     | 'hasTrackerBinding'
     | 'hasStatus'
     | 'hasSource'
->;
+    | 'tsujiStalledMonths'
+> & { tsujiDropIndex: DropIndex | null };
 type TMangaFilter = Pick<MangaType, 'bookmarkCount' | 'hasDuplicateChapters'> &
     TMangaTrackerFilter &
     MangaStatusInfo &
@@ -153,6 +156,8 @@ const filterManga = (
         hasTrackerBinding,
         hasStatus,
         hasSource,
+        tsujiStalledMonths,
+        tsujiDropIndex,
     }: TMangaFilterOptions,
 ): boolean =>
     triStateFilterNumber(hasDownloadedChapters, manga.downloadCount) &&
@@ -161,7 +166,9 @@ const filterManga = (
     triStateFilterNumber(hasBookmarkedChapters, manga.bookmarkCount) &&
     triStateFilterBoolean(hasDuplicateChapters, manga.hasDuplicateChapters) &&
     trackerFilter(hasTrackerBinding, manga) &&
-    statusFilter(hasStatus, manga) &&
+    (tsujiStalledMonths
+        ? passesLibraryStatus(manga, { hasStatus, tsujiStalledMonths }, tsujiDropIndex)
+        : statusFilter(hasStatus, manga)) &&
     sourceFilter(hasSource, manga);
 
 type TMangasFilter = TMangaQueryFilter & TMangaFilter;
@@ -259,9 +266,10 @@ export const useGetVisibleLibraryMangas = <Manga extends MangaIdInfo & TMangasFi
         hasDuplicateChapters,
         hasStatus,
         hasSource,
+        tsujiStalledMonths,
     } = options;
     const { settings } = useMetadataServerSettings();
-    const tsujiDropIndex = useDropIndex(options.sortBy === 'tsujiDropRate');
+    const tsujiDropIndex = useDropIndex(options.sortBy === 'tsujiDropRate' || !!tsujiStalledMonths);
 
     const sortedMangas = useMemo(
         () => tsujiSortLibrary(sortManga(mangas, options.sortBy, options.sortDesc), options, tsujiDropIndex),
@@ -273,6 +281,7 @@ export const useGetVisibleLibraryMangas = <Manga extends MangaIdInfo & TMangasFi
             filterMangas(sortedMangas, query, {
                 ...options,
                 ignoreFilters: settings.ignoreFilters,
+                tsujiDropIndex,
             }),
         [
             sortedMangas,
@@ -285,6 +294,8 @@ export const useGetVisibleLibraryMangas = <Manga extends MangaIdInfo & TMangasFi
             hasDuplicateChapters,
             hasStatus,
             hasSource,
+            tsujiStalledMonths,
+            tsujiDropIndex,
             settings.ignoreFilters,
         ],
     );
@@ -300,6 +311,7 @@ export const useGetVisibleLibraryMangas = <Manga extends MangaIdInfo & TMangasFi
             hasReadChapters != null ||
             hasDownloadedChapters != null ||
             hasBookmarkedChapters != null ||
+            !!tsujiStalledMonths ||
             !!query ||
             isATrackFilterActive ||
             isASourceFilterActive) &&

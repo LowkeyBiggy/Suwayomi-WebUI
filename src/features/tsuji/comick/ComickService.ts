@@ -20,9 +20,11 @@ import { compactMedia } from '@/features/tsuji/forYou/weekStore.ts';
 import type { AniListTitleEntry, ComickGenres, ComickRecommendation } from '@/features/tsuji/comick/comickCatalog.ts';
 import type { SearchResponse } from '@/features/tsuji/recs/aniListQueries.ts';
 import { SEARCH_QUERY } from '@/features/tsuji/recs/aniListQueries.ts';
+import { getAllTitles } from '@/features/tsuji/recs/media.ts';
 import { aniList, ANILIST_TIMEOUT_MS } from '@/features/tsuji/services/AniListClient.ts';
 import { AniListHealth } from '@/features/tsuji/services/aniListHealth.ts';
 import {
+    COMICK_ONGOING_SEARCHES,
     findComickRow,
     findLinkedTwin,
     getAniListSearchTitles,
@@ -381,4 +383,80 @@ export const loadComickFreshness = async (
     }
     TsujiCache.set(key, { info }, FRESHNESS_TTL_MS);
     return info;
+};
+
+/** After Comick gave none of the ongoing lists, and after it gave only some. */
+const ONGOING_RETRY_MS = 60 * 1000;
+const ONGOING_PARTIAL_TTL_MS = 10 * 60 * 1000;
+
+let pendingOngoing: Promise<Map<number, number>> | null = null;
+
+/**
+ * The latest chapter dates of Comick's most followed ongoing and paused series, by AniList id: 12 requests a day that
+ * spare most of the lookups by title (about 7 in 10 ongoing Discover cards, measured 2026-12-31). Rejects when Comick
+ * answers none of them, and is then not asked again for a minute.
+ */
+const loadOngoingDates = (): Promise<Map<number, number>> => {
+    const key = 'comick:ongoing:v1';
+    const cached = TsujiCache.get<[number, number][]>(key);
+    if (cached) {
+        return Promise.resolve(new Map(cached));
+    }
+    if (!pendingOngoing) {
+        const load = async () => {
+            // Shared by every card, so no card's abort stops it.
+            const { signal } = new AbortController();
+            const pages = await Promise.all(
+                COMICK_ONGOING_SEARCHES.map((query) =>
+                    client.get<unknown>(`/v1.0/search?${query}`, signal).catch(() => null),
+                ),
+            );
+            const dates = new Map<number, number>();
+            pages
+                .flatMap((page) => parseComickSearch(page, {}))
+                .forEach(({ id, lastChapterAt }) => {
+                    // Two entries of one series: the newer date.
+                    if (id > 0 && lastChapterAt) {
+                        dates.set(id, Math.max(lastChapterAt, dates.get(id) ?? 0));
+                    }
+                });
+            if (!dates.size) {
+                throw new Error('Comick gave no chapter dates');
+            }
+            TsujiCache.set(key, [...dates], pages.every(Boolean) ? FRESHNESS_TTL_MS : ONGOING_PARTIAL_TTL_MS);
+            return dates;
+        };
+        pendingOngoing = load();
+        pendingOngoing.then(
+            () => {
+                pendingOngoing = null;
+            },
+            () =>
+                setTimeout(() => {
+                    pendingOngoing = null;
+                }, ONGOING_RETRY_MS),
+        );
+    }
+    return pendingOngoing;
+};
+
+/**
+ * When an ongoing AniList series' latest chapter came out, for the stalled filter: from the lists above, else its own
+ * lookup. Null when Comick doesn't know; rejects only when Comick can't be reached.
+ */
+export const loadChapterDate = async (
+    media: Pick<RecMedia, 'id' | 'title'>,
+    signal: AbortSignal,
+): Promise<number | null> => {
+    const listed = (await loadOngoingDates()).get(media.id);
+    if (listed) {
+        return listed;
+    }
+    signal.throwIfAborted();
+    const info = await loadComickFreshness(
+        media.id,
+        getAllTitles(media).filter((title) => title !== null),
+        signal,
+    ).catch(() => null);
+    return info?.lastChapterAt ?? null;
 };

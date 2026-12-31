@@ -21,6 +21,16 @@ see Traps), `upstream` = Suwayomi/Suwayomi-WebUI. GitHub's default branch is `cu
 fresh clone starts on it; on the repo's home page never use Sync fork, Discard commits or Contribute: they act on
 `custom` against upstream's master.
 
+## In progress: stalled titles filter (branch `feat/stalled-filter`, off `chore/docs-r3487`)
+
+PLAN.md, "Stalled titles". "No new chapter in: Off / 3+ months / 6+ months" under Status on Discover, Similar and in the
+library's filters: the picked statuses **or** ongoing titles gone quiet that long. Waits for a live check and "ship".
+
+- Code: `recs/stalled.ts` and `recs/filters.ts` (the rule), `recs/useChapterDates.ts` and `loadChapterDate`
+  (`comick/ComickService.ts`: 12 Comick list calls a day, then lookups by title), `library/` (the library's rule).
+- Tests: `filters.test.ts`, `libraryStalled.test.ts`, `stalled-filter.e2e.mjs`.
+- Not checked: the real relay with 300-row Comick answers (about 1 MB each before compression).
+
 ## Shipped: Similar with several themes and no end (r3487)
 
 PLAN.md, "Similar: several themes at once and a list that keeps going" (build items, contract, acceptance list).
@@ -252,7 +262,7 @@ series' genres say Manhwa / Webtoon / Manhua / OEL / Manga.
   the owner's "ship" (CLAUDE.md, "Branches and shipping"); `--force-with-lease` only with an explicit go. Never push
   `master`.
 
-## Upstream touch list (36 files)
+## Upstream touch list (39 files)
 
 | File                                                                                                 | Hook                                                                                                                                                                                                                                         |
 | ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -260,7 +270,7 @@ series' genres say Manhwa / Webtoon / Manhua / OEL / Manga.
 | `src/lib/graphql/manga/MangaFragments.ts`                                                            | spreads `TSUJI_MANGA_PROGRESS_FIELDS` into `MANGA_LIBRARY_FIELDS`                                                                                                                                                                            |
 | `src/features/manga/components/MangaBadges.tsx`                                                      | `children` slot after the unread badge                                                                                                                                                                                                       |
 | `src/features/manga/components/cards/MangaCard.tsx`                                                  | passes `<TsujiUnreadBadge>`, `<TsujiProgressBadge>` and `<TsujiDropBadge>` into `MangaBadges`; `unread` is 0 where `<TsujiUnreadBadge>` shows (`getTsujiUnreadTwins`); the Play button is `<TsujiContinueReadingButton>` (twin-aware resume) |
-| `src/features/library/components/LibraryOptionsPanel.tsx`                                            | progress-badge toggle under Badges                                                                                                                                                                                                           |
+| `src/features/library/components/LibraryOptionsPanel.tsx`                                            | progress-badge toggle under Badges; `<TsujiLibraryStalledFilter>` under Status (and Status marked active with it)                                                                                                                            |
 | `src/features/manga/components/details/MangaDetails.tsx`                                             | series progress line + Similar section; `<TsujiReadersSection>` under the buttons (drop rate, brief #20)                                                                                                                                     |
 | `src/features/reader/overlay/navigation/desktop/ReaderNavBarDesktop.tsx`                             | "Ch. 21 / 200" under the chapter picker, then the Comments and Compare buttons                                                                                                                                                               |
 | `src/features/reader/overlay/navigation/mobile/ReaderBottomBarMobile.tsx`                            | Comments icon button after Settings                                                                                                                                                                                                          |
@@ -286,9 +296,12 @@ series' genres say Manhwa / Webtoon / Manhua / OEL / Manga.
 | `src/features/reader/viewer/components/ReaderTransitionPage.tsx`                                     | "There is no next chapter" hidden while the end card shows (`useTsujiHasEndCard`)                                                                                                                                                            |
 | `src/features/reader/overlay/navigation/desktop/components/ReaderNavBarDesktopChapterNavigation.tsx` | Next / Previous enabled for a foreign chapter (`useTsujiForeignTargets`)                                                                                                                                                                     |
 | `src/features/reader/overlay/progress-bar/mobile/MobileReaderProgressBar.tsx`                        | same for the mobile Next / Previous buttons                                                                                                                                                                                                  |
-| `src/features/library/Library.types.ts`                                                              | `'tsujiDropRate'` in `LibrarySortMode`                                                                                                                                                                                                       |
+| `src/features/library/Library.types.ts`                                                              | `'tsujiDropRate'` in `LibrarySortMode`; `tsujiStalledMonths` in `LibraryOptions`                                                                                                                                                             |
 | `src/features/library/components/LibraryOptionsPanel.tsx`                                            | "Drop rate" sort option                                                                                                                                                                                                                      |
-| `src/features/library/hooks/useGetVisibleLibraryMangas.ts`                                           | sorted list via `tsujiSortLibrary` (Drop rate from the relay's index)                                                                                                                                                                        |
+| `src/features/library/hooks/useGetVisibleLibraryMangas.ts`                                           | sorted list via `tsujiSortLibrary` (Drop rate from the relay's index); status filter via `passesLibraryStatus` while the stalled filter is on                                                                                                |
+| `src/features/library/components/LibraryToolbarMenu.tsx`                                             | filter icon active with the stalled filter                                                                                                                                                                                                   |
+| `src/features/category/services/CategoryMetadata.ts`                                                 | `tsujiStalledMonths` default                                                                                                                                                                                                                 |
+| `src/features/metadata/Metadata.constants.ts`                                                        | `tsujiStalledMonths` conversion and allowed key                                                                                                                                                                                              |
 | `src/features/settings/screens/About.tsx`                                                            | `<TsujiAboutCredits>` under Links: "Data: MangaBaka" and its CC BY-NC-SA 4.0 attribution (Similar v2)                                                                                                                                        |
 | `src/features/settings/components/DebugInformation.tsx`                                              | upstream master's download-status guard ported (`downloadStatus?.`, `downloadStatusRequest` in the loading / error / retry checks): a cold `/about` no longer crashes on `K.queue is undefined`                                              |
 

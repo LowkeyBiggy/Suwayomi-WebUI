@@ -175,6 +175,19 @@ const hashSlug = (slug: string): number => {
 export const getComickAniListId = (row: Record<string, unknown>): number | null =>
     getAniListLink(row.links) ?? getAniListLink({ al: asRecord(row.external_ids).anilist });
 
+/**
+ * Comick's most followed series that are ongoing (900 a country) or paused (300): what `/v1.0/search` gives in pages of
+ * 300, its largest (it refuses to page past 1000). About a quarter of a megabyte each, compressed.
+ */
+export const COMICK_ONGOING_SEARCHES: string[] = ['cn', 'jp', 'kr'].flatMap((country) =>
+    [
+        { status: 1, page: 1 },
+        { status: 1, page: 2 },
+        { status: 1, page: 3 },
+        { status: 4, page: 1 },
+    ].map(({ status, page }) => `sort=follow&country=${country}&status=${status}&page=${page}&limit=300&t=false`),
+);
+
 /** `uploaded_at` (the latest chapter, search results only) in ms, or null. */
 const parseUploadedAt = (value: unknown): number | null => {
     const time = typeof value === 'string' ? Date.parse(value) : Number.NaN;

@@ -7,6 +7,7 @@
  */
 
 import type { RecFilters, TagFilterState } from '@/features/tsuji/recs/filters.ts';
+import { getQueryStatuses } from '@/features/tsuji/recs/filters.ts';
 import type { ComicType } from '@/features/tsuji/recs/Recs.types.ts';
 import type { BakaSelection } from '@/features/tsuji/tags/baka.ts';
 import { getAniListNames } from '@/features/tsuji/tags/baka.ts';
@@ -83,7 +84,7 @@ export const buildDiscoverVariables = (selection: DiscoverSelection, filters: Re
         genreNotIn: nonEmpty(withMerged(namesWithState(selection.genres, 'exclude'), excluded.genres)),
         tagIn: nonEmpty(withMerged(namesWithState(selection.tags, 'include'), included.tags)),
         tagNotIn: nonEmpty(withMerged(namesWithState(selection.tags, 'exclude'), excluded.tags)),
-        statusIn: nonEmpty([...filters.statuses].sort()),
+        statusIn: nonEmpty([...getQueryStatuses(filters)].sort()),
         country,
         minScore: filters.minScore > 0 ? filters.minScore - 1 : undefined,
     };

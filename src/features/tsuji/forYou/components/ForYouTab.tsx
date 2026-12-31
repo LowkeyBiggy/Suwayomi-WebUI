@@ -91,8 +91,12 @@ export const ForYouTab = () => {
     const markSeen = useSeenActions();
     const listTitleIndex = useListTitleIndex();
 
-    // Hidden gems and tag filters are Similar-only controls; don't let them silently filter For You.
-    const filters: RecFilters = useMemo(() => ({ ...storedFilters, hiddenGems: false }), [storedFilters]);
+    // Hidden gems and tag filters are Similar-only controls, the stalled filter Discover's and Similar's; don't let them
+    // silently filter For You.
+    const filters: RecFilters = useMemo(
+        () => ({ ...storedFilters, hiddenGems: false, stalledMonths: 0 }),
+        [storedFilters],
+    );
     // Best matches, Top picks and the seed rows come from AniList (Comick when it is down): no English originals
     // there, so that type must not empty them. "English originals" and "More <Family>" are MangaBaka's and keep the
     // whole Type filter.

@@ -52,7 +52,7 @@ export const sortByMergedScore = <T extends Pick<RecMedia, 'averageScore' | 'pop
         .map(({ item }) => item);
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const MONTH_MS = 30.44 * DAY_MS;
+export const MONTH_MS = 30.44 * DAY_MS;
 /** LATE: past 3x the usual gap between releases, and at least this long. */
 const LATE_MIN_DAYS = 21;
 

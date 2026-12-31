@@ -39,6 +39,7 @@ export const LibraryToolbarMenu = ({
         options.hasReadChapters != null ||
         options.hasBookmarkedChapters != null ||
         options.hasDuplicateChapters != null ||
+        !!options.tsujiStalledMonths ||
         Object.values(options.hasStatus).some((hasStatus) => hasStatus != null) ||
         Object.values(options.hasTrackerBinding).some((trackerFilterStatus) => trackerFilterStatus != null) ||
         Object.values(options.hasSource).some((sourceFilterStatus) => sourceFilterStatus != null);

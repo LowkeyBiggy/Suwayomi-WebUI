@@ -17,7 +17,7 @@ import { useLingui } from '@lingui/react/macro';
 import { CustomTooltip } from '@/base/components/CustomTooltip.tsx';
 import type { RecSort } from '@/features/tsuji/recs/filters.ts';
 import type { RecMedia } from '@/features/tsuji/recs/Recs.types.ts';
-import { getTagOptions, passesFilters, REC_SORTS, sortRecs } from '@/features/tsuji/recs/filters.ts';
+import { getTagOptions, needsChapterDate, passesFilters, REC_SORTS, sortRecs } from '@/features/tsuji/recs/filters.ts';
 import { rankCandidates } from '@/features/tsuji/recs/rank.ts';
 import { REC_SORT_LABELS } from '@/features/tsuji/recs/Recs.constants.ts';
 import { REC_CARD_WIDTH, RecCard, RecCardSkeleton } from '@/features/tsuji/recs/components/RecCard.tsx';
@@ -27,6 +27,8 @@ import { useFindToRead, useLibraryIndex, useRecFilters } from '@/features/tsuji/
 import type { SimilarManga } from '@/features/tsuji/similar/useSimilarRecs.ts';
 import { useSimilarRecs } from '@/features/tsuji/similar/useSimilarRecs.ts';
 import { useSeen, useSeenActions } from '@/features/tsuji/seen/useSeen.tsx';
+import { useChapterDates } from '@/features/tsuji/recs/useChapterDates.ts';
+import { ChapterDatesNote } from '@/features/tsuji/recs/components/ChapterDatesNote.tsx';
 import { MyListNotice } from '@/features/tsuji/seen/components/MyListNotice.tsx';
 import { TSUJI_META_KEYS } from '@/features/tsuji/Tsuji.constants.ts';
 import type { SimilarLayout } from '@/features/tsuji/recs/scrollRow.ts';
@@ -47,6 +49,8 @@ import { AniListFallbackNote } from '@/features/tsuji/recs/components/AniListFal
 import { useAniListScores } from '@/features/tsuji/recs/aniListScores.ts';
 import { applyAniListScores, sortByMergedScore } from '@/features/tsuji/recs/mergedScore.ts';
 import { MangaBakaCredit } from '@/features/tsuji/similar/v2/MangaBakaCredit.tsx';
+
+const NO_CARDS: never[] = [];
 
 export const SKELETON_KEYS = Array.from({ length: 8 }, (_, index) => `skeleton-${index}`);
 
@@ -90,17 +94,31 @@ export const LegacySimilarSection = ({ manga }: { manga: SimilarManga }) => {
 
     const data = state.status === 'ready' ? state.data : null;
     const ranked = useMemo(() => (data ? rankCandidates(data.seedTags, data.candidates) : []), [data]);
+    // The stalled filter: Comick's date for each ongoing card that only its last chapter can let in.
+    const chapterDates = useChapterDates(
+        useMemo(
+            () =>
+                libraryIndex && filters.stalledMonths
+                    ? ranked.filter((item) =>
+                          needsChapterDate(item, filters, libraryIndex, { getSeenState: seen.getSeenState }),
+                      )
+                    : NO_CARDS,
+            [ranked, filters, libraryIndex, seen.getSeenState],
+        ),
+    );
     const visible = useMemo(
         () =>
             libraryIndex
                 ? sortRecs(
-                      ranked.filter((item) =>
-                          passesFilters(item, filters, libraryIndex, { getSeenState: seen.getSeenState }),
-                      ),
+                      ranked
+                          .map(chapterDates.withDate)
+                          .filter((item) =>
+                              passesFilters(item, filters, libraryIndex, { getSeenState: seen.getSeenState }),
+                          ),
                       filters,
                   )
                 : [],
-        [ranked, filters, libraryIndex, seen.getSeenState],
+        [ranked, chapterDates.withDate, filters, libraryIndex, seen.getSeenState],
     );
     const tagOptions = useMemo(
         () => getTagOptions(data?.candidates ?? [], filters.showAdult),
@@ -162,25 +180,41 @@ export const LegacySimilarSection = ({ manga }: { manga: SimilarManga }) => {
 
     // Too few cards (brief #14): MangaBaka fills in with titles sharing the series' most distinctive tags (once
     // Comick has answered, so its cards count).
-    const isFillNeeded = !!data && !isLoading && comickRecs !== null && needsSameTagsFill(shown.length);
-    const isFillVisible = useCallback(
-        (item: RecMedia) =>
+    const isFillNeeded =
+        !!data && !isLoading && comickRecs !== null && chapterDates.isSettled && needsSameTagsFill(shown.length);
+    const canFill = useCallback(
+        (item: RecMedia, passes: typeof passesFilters) =>
             !!data &&
             !!libraryIndex &&
             item.id !== data.seedId &&
             !data.candidates.some(({ id }) => id === item.id) &&
             !comickExtras.some(({ id }) => id === item.id) &&
             !getAllTitles(item).some((title) => !!title && comickTitleKeys.has(normalizeTitle(title))) &&
-            passesFilters(item, filters, libraryIndex, { applyTagFilters: false, getSeenState: seen.getSeenState }),
+            passes(item, filters, libraryIndex, { applyTagFilters: false, getSeenState: seen.getSeenState }),
         [data, libraryIndex, comickExtras, comickTitleKeys, filters, seen.getSeenState],
     );
-    const sameTags = useSameTags(data?.seedId ?? null, isFillNeeded, SIMILAR_MIN_VISIBLE - shown.length, isFillVisible);
+    const isFillVisible = useCallback((item: RecMedia) => canFill(item, passesFilters), [canFill]);
+    // An undated ongoing title counts as found for the stalled filter: its date is looked up after.
+    const mayFill = (item: RecMedia) => isFillVisible(item) || canFill(item, needsChapterDate);
+    const sameTags = useSameTags(data?.seedId ?? null, isFillNeeded, SIMILAR_MIN_VISIBLE - shown.length, mayFill);
+    const fillDates = useChapterDates(
+        useMemo(
+            () =>
+                filters.stalledMonths
+                    ? (sameTags ?? NO_CARDS).filter((item) => canFill(item, needsChapterDate))
+                    : NO_CARDS,
+            [sameTags, filters.stalledMonths, canFill],
+        ),
+    );
     const fill = useMemo(
         () =>
             sameTags && needsSameTagsFill(shown.length)
-                ? sameTags.filter(isFillVisible).slice(0, Math.max(0, SIMILAR_MAX - shown.length))
+                ? sameTags
+                      .map(fillDates.withDate)
+                      .filter(isFillVisible)
+                      .slice(0, Math.max(0, SIMILAR_MAX - shown.length))
                 : [],
-        [sameTags, shown.length, isFillVisible],
+        [sameTags, fillDates.withDate, shown.length, isFillVisible],
     );
     const sourceLabel = [
         ...(data?.sources.some((source) => source !== 'mal') ? ['AniList'] : []),
@@ -189,7 +223,7 @@ export const LegacySimilarSection = ({ manga }: { manga: SimilarManga }) => {
     ].join(' + ');
 
     const body = (() => {
-        if (isLoading) {
+        if (isLoading || (!shown.length && !fill.length && !(chapterDates.isSettled && fillDates.isSettled))) {
             return (
                 <SkeletonRow aria-busy>
                     {SKELETON_KEYS.map((key) => (
@@ -301,10 +335,12 @@ export const LegacySimilarSection = ({ manga }: { manga: SimilarManga }) => {
                     onSortChange={(sort) => setFilters({ ...filters, sort: sort as RecSort })}
                     tagOptions={tagOptions}
                     showHiddenGems
+                    showStalled
                 />
             )}
             <AniListFallbackNote message={t`AniList is down: similar titles from Comick and MangaBaka.`} />
             {data && <MyListNotice myList={seen.myList} />}
+            <ChapterDatesNote isShown={chapterDates.isUnavailable || fillDates.isUnavailable} />
             {body}
             <SeriesCommentsHost manga={manga} />
             <RecPreviewDialog

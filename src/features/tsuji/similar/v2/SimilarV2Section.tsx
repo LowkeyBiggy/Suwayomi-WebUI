@@ -17,7 +17,7 @@ import RefreshIcon from '@mui/icons-material/Refresh';
 import { useLingui } from '@lingui/react/macro';
 import { CustomTooltip } from '@/base/components/CustomTooltip.tsx';
 import type { RecFilters, RecSort } from '@/features/tsuji/recs/filters.ts';
-import { getTagOptions, passesFilters, REC_SORTS } from '@/features/tsuji/recs/filters.ts';
+import { getTagOptions, needsChapterDate, passesFilters, REC_SORTS } from '@/features/tsuji/recs/filters.ts';
 import type { RecMedia } from '@/features/tsuji/recs/Recs.types.ts';
 import { REC_SORT_LABELS } from '@/features/tsuji/recs/Recs.constants.ts';
 import { RecCard, RecCardSkeleton } from '@/features/tsuji/recs/components/RecCard.tsx';
@@ -26,6 +26,8 @@ import { RecPreviewDialog, useRecPreview } from '@/features/tsuji/recs/component
 import { useFindToRead, useLibraryIndex, useRecFilters } from '@/features/tsuji/recs/useRecsData.ts';
 import { sortByMergedScore } from '@/features/tsuji/recs/mergedScore.ts';
 import { useSeen, useSeenActions } from '@/features/tsuji/seen/useSeen.tsx';
+import { useChapterDates } from '@/features/tsuji/recs/useChapterDates.ts';
+import { ChapterDatesNote } from '@/features/tsuji/recs/components/ChapterDatesNote.tsx';
 import { MyListNotice } from '@/features/tsuji/seen/components/MyListNotice.tsx';
 import { CommentsPill, SeriesCommentsHost } from '@/features/tsuji/comments/components/CommentsButton.tsx';
 import type { SimilarManga } from '@/features/tsuji/similar/useSimilarRecs.ts';
@@ -103,6 +105,15 @@ const ThemeChips = ({
 const NO_THEME_IDS: number[] = [];
 const NO_ITEMS: never[] = [];
 
+const needsDate =
+    (
+        filters: RecFilters,
+        libraryIndex: NonNullable<ReturnType<typeof useLibraryIndex>>,
+        seen: ReturnType<typeof useSeen>,
+    ) =>
+    (card: RecMedia) =>
+        needsChapterDate(card, filters, libraryIndex, { applyTagFilters: false, getSeenState: seen.getSeenState });
+
 const isVisible =
     (
         filters: RecFilters,
@@ -144,7 +155,22 @@ const ServiceSimilarSection = ({
         () => (isPaged ? chips.filter(({ id }) => listThemeIds.includes(id)) : []),
         [isPaged, chips, listThemeIds],
     );
-    const { cards, isSettled } = useServiceCards(list?.items ?? NO_ITEMS, list?.first.items.length ?? 0, chosen);
+    const serviceCards = useServiceCards(list?.items ?? NO_ITEMS, list?.first.items.length ?? 0, chosen);
+    // The stalled filter: Comick's date for each ongoing card that only its last chapter can let in.
+    const chapterDates = useChapterDates(
+        useMemo(
+            () =>
+                libraryIndex && filters.stalledMonths
+                    ? serviceCards.cards.filter(needsDate(filters, libraryIndex, seen))
+                    : NO_ITEMS,
+            [serviceCards.cards, filters, libraryIndex, seen],
+        ),
+    );
+    const cards = useMemo(
+        () => serviceCards.cards.map(chapterDates.withDate),
+        [serviceCards.cards, chapterDates.withDate],
+    );
+    const isSettled = serviceCards.isSettled && chapterDates.isSettled;
     const visible = useMemo(
         () => (libraryIndex ? cards.filter(isVisible(filters, libraryIndex, seen)) : []),
         [cards, filters, libraryIndex, seen],
@@ -230,6 +256,7 @@ const ServiceSimilarSection = ({
                     onSortChange={(sort) => setFilters({ ...filters, sort: sort as RecSort })}
                     tagOptions={tagOptions}
                     showHiddenGems
+                    showStalled
                     sortNote={hasMore && filters.sort !== 'BEST' ? t`Sorts the cards loaded so far` : undefined}
                     filtersButtonRef={filtersButtonRef}
                 />
@@ -239,7 +266,7 @@ const ServiceSimilarSection = ({
                 activeIds={state.status === 'ready' ? state.themeIds : NO_THEME_IDS}
                 onToggle={toggleTheme}
             />
-            {isPaged && !isLoading && isHiddenNoteShown(hiddenCount, loadedCount) && (
+            {isPaged && !isLoading && chapterDates.isSettled && isHiddenNoteShown(hiddenCount, loadedCount) && (
                 <Link
                     component="button"
                     type="button"
@@ -253,6 +280,7 @@ const ServiceSimilarSection = ({
                 </Link>
             )}
             {list && <MyListNotice myList={seen.myList} />}
+            <ChapterDatesNote isShown={chapterDates.isUnavailable} />
             {body}
             <SeriesCommentsHost manga={manga} />
             <RecPreviewDialog

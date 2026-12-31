@@ -76,7 +76,7 @@ export type DropData = DropPeerLabel & {
     source: 'relay' | 'anilist';
 };
 
-type AniListIdSource = {
+export type AniListIdSource = {
     meta?: { key: string; value: string }[] | null;
     trackRecords?: { nodes: { trackerId: number; remoteId?: string | null }[] } | null;
 };

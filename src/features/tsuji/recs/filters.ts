@@ -14,6 +14,8 @@ import type { ScoredCandidate } from '@/features/tsuji/recs/rank.ts';
 import type { SeenState } from '@/features/tsuji/seen/seen.ts';
 import { isHiddenBySeen } from '@/features/tsuji/seen/seen.ts';
 import { diversify, GEM_MIN_POPULARITY } from '@/features/tsuji/recs/rank.ts';
+import { isOngoingStatus } from '@/features/tsuji/recs/mergedScore.ts';
+import { isStalled, STALLED_MONTH_OPTIONS } from '@/features/tsuji/recs/stalled.ts';
 
 export type RecSort = 'BEST' | 'SCORE' | 'POPULARITY' | 'NEWEST';
 
@@ -31,6 +33,8 @@ export type RecFilters = {
     types: ComicType[];
     /** Empty = all statuses. */
     statuses: RecMediaStatus[];
+    /** Also (or, with no status picked, only) ongoing titles without a new chapter for this many months; 0 = off. */
+    stalledMonths: number;
     minChapters: number;
     minScore: number;
     showAdult: boolean;
@@ -52,6 +56,7 @@ export const DEFAULT_REC_FILTERS: RecFilters = {
     hideNovelOneShot: true,
     types: [],
     statuses: [],
+    stalledMonths: 0,
     minChapters: 0,
     minScore: 0,
     showAdult: false,
@@ -111,6 +116,7 @@ export const parseRecFilters = (raw: string | undefined): RecFilters => {
         hideNovelOneShot: pickBoolean(parsed.hideNovelOneShot, DEFAULT_REC_FILTERS.hideNovelOneShot),
         types: pickList(parsed.types, COMIC_TYPES),
         statuses: pickList(parsed.statuses, REC_STATUSES),
+        stalledMonths: pickOption(parsed.stalledMonths, STALLED_MONTH_OPTIONS, DEFAULT_REC_FILTERS.stalledMonths),
         minChapters: pickOption(parsed.minChapters, MIN_CHAPTER_OPTIONS, DEFAULT_REC_FILTERS.minChapters),
         minScore: pickOption(parsed.minScore, MIN_SCORE_OPTIONS, DEFAULT_REC_FILTERS.minScore),
         showAdult: pickBoolean(parsed.showAdult, DEFAULT_REC_FILTERS.showAdult),
@@ -129,6 +135,7 @@ export const countActiveFilters = (filters: RecFilters): number =>
         filters.hideNovelOneShot !== DEFAULT_REC_FILTERS.hideNovelOneShot,
         filters.types.length > 0,
         filters.statuses.length > 0,
+        filters.stalledMonths !== DEFAULT_REC_FILTERS.stalledMonths,
         filters.minChapters !== DEFAULT_REC_FILTERS.minChapters,
         filters.minScore !== DEFAULT_REC_FILTERS.minScore,
         filters.showAdult !== DEFAULT_REC_FILTERS.showAdult,
@@ -198,6 +205,19 @@ const passesTagFilters = (media: RecMedia, tagStates: Record<string, TagFilterSt
     );
 };
 
+/** The picked statuses, or stalled: with that filter on, a title needs only one of the two. */
+const passesStatus = (media: RecMedia, { statuses, stalledMonths }: RecFilters): boolean =>
+    (!statuses.length && !stalledMonths) ||
+    statuses.includes(media.status as RecMediaStatus) ||
+    isStalled(media, stalledMonths);
+
+/**
+ * The statuses to ask a catalog for: the stalled filter needs the ongoing titles too (whether they are stalled is
+ * decided here, from their last chapter's date).
+ */
+export const getQueryStatuses = ({ statuses, stalledMonths }: RecFilters): RecMediaStatus[] =>
+    stalledMonths ? [...new Set<RecMediaStatus>([...statuses, 'RELEASING', 'HIATUS'])] : statuses;
+
 export const passesFilters = (
     media: RecMedia,
     filters: RecFilters,
@@ -224,7 +244,7 @@ export const passesFilters = (
         return false;
     }
 
-    if (filters.statuses.length && !filters.statuses.includes(media.status as RecMediaStatus)) {
+    if (!passesStatus(media, filters)) {
         return false;
     }
 
@@ -247,6 +267,17 @@ export const passesFilters = (
 
     return !applyTagFilters || passesTagFilters(media, filters.tags);
 };
+
+/** Only its last chapter's date decides whether this title passes: no picked status lets it in, all else does. */
+export const needsChapterDate = (
+    media: RecMedia,
+    filters: RecFilters,
+    ...rest: [LibraryIndex, Parameters<typeof passesFilters>[3]?]
+): boolean =>
+    filters.stalledMonths > 0 &&
+    isOngoingStatus(media.status) &&
+    !filters.statuses.includes(media.status as RecMediaStatus) &&
+    passesFilters(media, { ...filters, statuses: [], stalledMonths: 0 }, ...rest);
 
 const byPopularity = (a: Pick<RecMedia, 'popularity'>, b: Pick<RecMedia, 'popularity'>): number =>
     (b.popularity ?? 0) - (a.popularity ?? 0);

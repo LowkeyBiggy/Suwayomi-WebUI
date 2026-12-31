@@ -13,8 +13,10 @@ import {
     countActiveFilters,
     DEFAULT_REC_FILTERS,
     EMPTY_LIBRARY_INDEX,
+    getQueryStatuses,
     getTagOptions,
     isInLibrary,
+    needsChapterDate,
     parseRecFilters,
     passesFilters,
     sortRecs,
@@ -58,6 +60,9 @@ const libraryManga = (
     trackRecords: { trackerId: number; remoteId: string }[],
     { read = 1, total = 10 }: { read?: number; total?: number } = {},
 ) => ({ title, unreadCount: total - read, chapters: { totalCount: total }, trackRecords: { nodes: trackRecords } });
+
+const needs = (item: RecMedia, overrides: Partial<typeof DEFAULT_REC_FILTERS>) =>
+    needsChapterDate(item, { ...DEFAULT_REC_FILTERS, ...overrides }, EMPTY_LIBRARY_INDEX);
 
 describe('library index', () => {
     const index = buildLibraryIndex([
@@ -160,6 +165,59 @@ describe('passesFilters', () => {
 
     it('filters by status', () =>
         expect(passes(media({ status: 'FINISHED' }), { statuses: ['RELEASING'] })).toBe(false));
+
+    describe('stalled (no new chapter in 3+ / 6+ months)', () => {
+        const DAY = 24 * 60 * 60 * 1000;
+        const quiet = (days: number, overrides: Partial<RecMedia> = {}) =>
+            media({ lastChapterAt: Date.now() - days * DAY, ...overrides });
+
+        it('shows ongoing and paused titles gone quiet, at the months of the card tags', () => {
+            expect(passes(quiet(80), { stalledMonths: 3 })).toBe(false);
+            expect(passes(quiet(100), { stalledMonths: 3 })).toBe(true);
+            expect(passes(quiet(100), { stalledMonths: 6 })).toBe(false);
+            expect(passes(quiet(200), { stalledMonths: 6 })).toBe(true);
+            expect(passes(quiet(200, { status: 'HIATUS' }), { stalledMonths: 6 })).toBe(true);
+        });
+
+        it('hides titles without a date, and finished ones unless their status is picked', () => {
+            expect(passes(media(), { stalledMonths: 3 })).toBe(false);
+            expect(passes(quiet(900, { status: 'FINISHED' }), { stalledMonths: 3 })).toBe(false);
+            expect(passes(quiet(900, { status: 'CANCELLED' }), { stalledMonths: 3 })).toBe(false);
+        });
+
+        it('adds to the picked statuses: completed or stalled', () => {
+            const filters = { statuses: ['FINISHED' as const], stalledMonths: 6 };
+            expect(passes(media({ status: 'FINISHED' }), filters)).toBe(true);
+            expect(passes(quiet(200), filters)).toBe(true);
+            expect(passes(quiet(20), filters)).toBe(false);
+            // The other filters still apply.
+            expect(passes(quiet(200, { averageScore: 40 }), { ...filters, minScore: 60 })).toBe(false);
+        });
+
+        it('asks catalogs for the ongoing titles too', () => {
+            expect(getQueryStatuses({ ...DEFAULT_REC_FILTERS, statuses: ['FINISHED'] })).toEqual(['FINISHED']);
+            expect(
+                getQueryStatuses({ ...DEFAULT_REC_FILTERS, statuses: ['FINISHED', 'HIATUS'], stalledMonths: 3 }),
+            ).toEqual(['FINISHED', 'HIATUS', 'RELEASING']);
+        });
+
+        it('looks up only the titles whose date decides', () => {
+            expect(needs(media(), {})).toBe(false);
+            expect(needs(media(), { stalledMonths: 6 })).toBe(true);
+            expect(needs(media(), { stalledMonths: 6, statuses: ['RELEASING'] })).toBe(false);
+            expect(needs(media({ status: 'FINISHED' }), { stalledMonths: 6 })).toBe(false);
+            expect(needs(media({ averageScore: 40 }), { stalledMonths: 6, minScore: 60 })).toBe(false);
+        });
+
+        it('is off by default, stored only as 3 or 6, and counted', () => {
+            expect(parseRecFilters('{}').stalledMonths).toBe(0);
+            expect(parseRecFilters('{"stalledMonths":6}').stalledMonths).toBe(6);
+            expect(parseRecFilters('{"stalledMonths":5}').stalledMonths).toBe(0);
+            expect(countActiveFilters({ ...DEFAULT_REC_FILTERS, stalledMonths: 3 })).toBe(
+                countActiveFilters(DEFAULT_REC_FILTERS) + 1,
+            );
+        });
+    });
 
     it('lets unknown chapter counts pass the minimum', () => {
         expect(passes(media({ chapters: null }), { minChapters: 100 })).toBe(true);
