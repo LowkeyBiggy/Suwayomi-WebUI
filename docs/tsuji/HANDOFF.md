@@ -186,6 +186,17 @@ Open questions for the owner (current behaviour in brackets): clicking a card ru
 in the preview); the card score is MangaBaka's rating (one scale for every card); by-title sends `type` only when the
 series' genres say Manhwa / Webtoon / Manhua / OEL / Manga.
 
+## In progress: what a story is about, in the preview (branch `feat/card-tags`, off `chore/docs-r3487`)
+
+PLAN.md, "The preview's tag list". Holding or right-clicking a card lists the title's MangaBaka tags, strongest first,
+in Similar, Discover and For You. Waits for a live check and "ship". Makimono has the same with the same rules
+(`StoryTags.kt` there): change both.
+
+- Code: `recs/storyTags.ts` (pure: parse, order, Discover selection), `recs/useStoryTags.ts` (one MangaBaka request per
+  opened card, kept for the tab), `recs/components/StoryTagsList.tsx`, used by `RecPreviewDialog.tsx`.
+- Tests: `storyTags.test.ts`, `card-tags.e2e.mjs`, and For You's part at the end of `for-you.e2e.mjs`.
+- No upstream file is touched.
+
 ## Open items
 
 1. **Reader resume: done** (r3389, verified live 2026-09-27: offset [5, 0.557], F5 and double F5 land within ~4 px

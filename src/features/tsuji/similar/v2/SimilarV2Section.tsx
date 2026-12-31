@@ -138,6 +138,7 @@ const ServiceSimilarSection = ({
 
     const list = state.status === 'ready' ? state.list : null;
     const isPaged = state.status === 'ready' && state.isPaged;
+    const themeNames = useMemo(() => chips.map(({ name }) => name), [chips]);
     const listThemeIds = state.status === 'ready' ? state.listThemeIds : NO_THEME_IDS;
     // A service without paging names the chosen theme in the reason lines, as before.
     const chosen = useMemo(
@@ -262,6 +263,7 @@ const ServiceSimilarSection = ({
                 onFind={findToRead}
                 getSeenState={seen.getSeenState}
                 onMark={markSeen}
+                highlightedTags={themeNames}
             />
         </Stack>
     );

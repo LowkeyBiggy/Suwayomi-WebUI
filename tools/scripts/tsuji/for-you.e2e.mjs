@@ -684,6 +684,21 @@ const runBrowser = async (browserName) => {
         aniList.counts,
     );
 
+    // A tag in a card's preview: the Discover tab, on that tag.
+    await page.locator('[aria-label^="Pick "]').first().click({ button: 'right' });
+    const tag = page.getByRole('dialog').getByRole('group', { name: 'Tags' }).locator('.MuiChip-root').first();
+    await tag.waitFor({ timeout: 15_000 }).catch(() => {});
+    const tagName = await tag.innerText({ timeout: 1000 }).catch(() => null);
+    await tag.click({ timeout: 1000 }).catch(() => {});
+    const discoverTab = page.getByRole('tab', { name: 'Discover', selected: true });
+    await discoverTab.waitFor({ timeout: 5000 }).catch(() => {});
+    const isPicked = !!tagName && (await page.locator('.MuiChip-root').getByText(tagName, { exact: true }).count()) > 0;
+    check(
+        label("a tag in a For You card's preview opens the Discover tab on it"),
+        (await discoverTab.isVisible()) && isPicked,
+        { tagName, isPicked },
+    );
+
     check(label('no page errors'), pageErrors.length === 0, pageErrors);
     await browser.close();
 };

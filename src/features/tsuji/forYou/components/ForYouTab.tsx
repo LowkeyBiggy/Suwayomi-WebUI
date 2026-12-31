@@ -51,6 +51,7 @@ import { adoptListIds } from '@/features/tsuji/comick/listMatch.ts';
 import { MyListNotice } from '@/features/tsuji/seen/components/MyListNotice.tsx';
 import { useListTitleIndex } from '@/features/tsuji/seen/myListStore.ts';
 import { useSeen, useSeenActions } from '@/features/tsuji/seen/useSeen.tsx';
+import type { StoryTag } from '@/features/tsuji/recs/storyTags.ts';
 import { ScrollRow } from '@/features/tsuji/recs/components/ScrollRow.tsx';
 import { AniListFallbackNote } from '@/features/tsuji/recs/components/AniListFallbackNote.tsx';
 
@@ -80,7 +81,7 @@ const getStorage = (): Storage | null => {
  * (AniList has none), then this week's picks from the user's AniList taste and a row per seed title, without what
  * Best matches already shows.
  */
-export const ForYouTab = () => {
+export const ForYouTab = ({ onTag }: { onTag: (tag: StoryTag) => void }) => {
     const { t, i18n } = useLingui();
     const { state, userName, retry, refresh } = useForYou();
     const [storedFilters, setFilters] = useRecFilters();
@@ -490,6 +491,7 @@ export const ForYouTab = () => {
                 onFind={findToRead}
                 getSeenState={seen.getSeenState}
                 onMark={markSeen}
+                onTag={onTag}
             />
         </Stack>
     );

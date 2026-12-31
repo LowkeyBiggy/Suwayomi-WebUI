@@ -9,12 +9,23 @@
 import { useCallback, useState } from 'react';
 import { AppStorage } from '@/lib/storage/AppStorage.ts';
 
+const toStorageKey = (key: string) => `tsuji:${key}`;
+
+/** Sets a `useSessionState` value from outside, for a screen that opens next. */
+export const writeSessionState = <T>(key: string, value: T) => {
+    try {
+        AppStorage.session.setItem(toStorageKey(key), value, false);
+    } catch {
+        // Storage unavailable: in-memory state only.
+    }
+};
+
 /**
  * State that survives navigating away and back within the tab (e.g. Discover -> global search -> back).
  * Falls back to plain component state when sessionStorage is unavailable.
  */
 export const useSessionState = <T>(key: string, fallback: T): [T, (value: T) => void] => {
-    const storageKey = `tsuji:${key}`;
+    const storageKey = toStorageKey(key);
 
     const [value, setValue] = useState<T>(() => {
         try {
@@ -27,13 +38,9 @@ export const useSessionState = <T>(key: string, fallback: T): [T, (value: T) => 
     const update = useCallback(
         (next: T) => {
             setValue(next);
-            try {
-                AppStorage.session.setItem(storageKey, next, false);
-            } catch {
-                // Storage unavailable: in-memory state only.
-            }
+            writeSessionState(key, next);
         },
-        [storageKey],
+        [key],
     );
 
     return [value, update];
