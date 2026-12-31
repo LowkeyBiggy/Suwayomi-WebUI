@@ -16,7 +16,8 @@ Working plan for the current feature and the report of its last run. State, rule
 
 # Similar: several themes at once and a list that keeps going (branch `feat/similar-chips-scroll`)
 
-**Built 2026-12-29, not checked live, not shipped.** Brief `Suwayomi_Prompt-WebUI22-SimilarChipsScroll_v1.md` (the
+**Shipped 2026-12-30 as r3487** (`custom` at `bc44597b`, pull request 6). Cowork's live check passed items 1 to 8 and
+10; result and what it did not cover: HANDOFF.md. Brief `Suwayomi_Prompt-WebUI22-SimilarChipsScroll_v1.md` (the
 owner's decisions of 2026-12-29: no cap on the list, any number of theme chips, for the default list and for theme
 lists, in both apps). Makimono builds the same from its own brief; the two threads agreed the wording.
 
@@ -130,6 +131,38 @@ Numbers are for the 2026-12-27 catalog. Theme ids: Time Manipulation 311, Money 
 
 Needs a live check: 1 to 8 and 10. Also worth a look, not in the brief's list: the row and the grid layout both, the
 owner's Top rated sort while scrolling on, and the build against the old service if the new one is not live yet.
+
+# The preview's tag list (branch `feat/card-tags`)
+
+What a user expects (the owner, 2026-12-31): "when I push to hold the cards, that's where I want ... the long list of tags
+to see what the story is actually about." Before, the preview showed AniList's tags only, about 10 to 20 and none for a
+title AniList doesn't have (Hand Jumper), and they did nothing.
+
+## Build
+
+1. **Source:** MangaBaka's `tags_v2`: `/v1/series/{id}` for a MangaBaka-only card (its id is minus MangaBaka's), else
+   `/v1/source/anilist/{id}`. One request when a preview opens, kept for the tab. The card's AniList tags stand in when
+   MangaBaka has none, doesn't know the title or doesn't answer; Comick-only cards have no id to ask with.
+2. **Left out:** the roots "Work Info" and "Derivative Work" (Full Color, Longstrip, Based on a Novel), and tags rated
+   above suggestive unless "Show adult titles" is on.
+3. **Order:** core, defining, recurrent, unweighted, incidental; inside a weight the rarest first. Unweighted ranks above
+   incidental because most tags of a less read title were never rated.
+4. **Length:** 40, then "Show all N" (2026-12-31: Hand Jumper has 33, Solo Leveling 104, One Piece close to 400).
+   Spoilers behind "Show N spoiler tags".
+5. **Highlight:** the themes of the series the list is for, the card's own reason, or Discover's picks.
+6. **Click:** from Similar and For You, Discover opens on that tag alone; from a Discover card it joins the picks.
+7. "Data: MangaBaka" under the list when the tags are MangaBaka's (CC BY-NC-SA 4.0).
+
+## Acceptance (Cowork, live)
+
+1. Similar of Hand Jumper, right-click any card: a tag list with "Data: MangaBaka"; no Full Color, Longstrip or Webtoon
+   format tags. Hold does the same on a phone.
+2. A card for Hand Jumper itself (Similar with Time Manipulation on): Time Rewind and Time Manipulation lead, "Show 1
+   spoiler tag" at the end shows Blood as a Weapon.
+3. Click a tag in Similar: Discover opens with that one chip and MangaBaka's titles for it. Click a tag on a Discover card:
+   both chips are on. Click one in For You: the Discover tab opens on it.
+4. A title with a long list (Solo Leveling, One Piece): 40 tags, then "Show all N"; the dialog scrolls.
+5. Escape and a click outside still close the preview, also after "Show all".
 
 # Fix: English originals row after the phone check (branch `feat/foryou-english-originals-fixes`)
 

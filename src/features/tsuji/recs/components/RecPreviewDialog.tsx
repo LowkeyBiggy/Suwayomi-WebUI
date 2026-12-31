@@ -7,9 +7,10 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { loadable } from 'react-lazily/loadable';
+import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import Chip from '@mui/material/Chip';
 import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
@@ -31,17 +32,23 @@ import type { RecMedia } from '@/features/tsuji/recs/Recs.types.ts';
 import {
     getComicType,
     getDisplayTitle,
-    getVisibleTags,
     htmlToPlainText,
     isAniListUrl,
     isMangaBakaUrl,
 } from '@/features/tsuji/recs/media.ts';
+import { StoryTagsList } from '@/features/tsuji/recs/components/StoryTagsList.tsx';
+import type { StoryTag } from '@/features/tsuji/recs/storyTags.ts';
+import { withStoryTag } from '@/features/tsuji/recs/storyTags.ts';
+import { writeSessionState } from '@/features/tsuji/services/useSessionState.ts';
+import { AppRoutes } from '@/base/AppRoute.constants.ts';
 import { isUnmatchedMedia } from '@/features/tsuji/tags/baka.ts';
 import { DropPreviewLine } from '@/features/tsuji/drops/components/DropChips.tsx';
 
 // Comments and reviews load with their tab (code and requests): opening a preview costs nothing extra.
 const { PreviewComments } = loadable(() => import('@/features/tsuji/recs/preview/PreviewComments.tsx'));
 const { PreviewReviews } = loadable(() => import('@/features/tsuji/recs/preview/PreviewReviews.tsx'));
+
+const NO_TAGS: readonly string[] = [];
 
 type PreviewTab = 'overview' | 'comments' | 'reviews';
 
@@ -66,6 +73,8 @@ export const RecPreviewDialog = ({
     onFind,
     getSeenState,
     onMark,
+    onTag,
+    highlightedTags = NO_TAGS,
 }: {
     media: RecMedia | null;
     isOpen: boolean;
@@ -74,8 +83,13 @@ export const RecPreviewDialog = ({
     /** Live list/mark state, so the dialog follows a mark made from it. */
     getSeenState?: (mediaId: number) => SeenState | null;
     onMark?: OnSeenMark;
+    /** A click on a tag, after the dialog closed; by default Discover opens on that tag alone. */
+    onTag?: (tag: StoryTag) => void;
+    /** Tags to stand out, on top of the ones the card's reason names. */
+    highlightedTags?: readonly string[];
 }) => {
     const { t } = useLingui();
+    const navigate = useNavigate();
     const synopsis = useMemo(() => htmlToPlainText(media?.description), [media?.description]);
     const seenState = media && getSeenState ? getSeenState(media.id) : null;
     const seenBadge = useSeenBadge(seenState, media?.chapters ?? null);
@@ -83,6 +97,19 @@ export const RecPreviewDialog = ({
     // Brief #20: the drop rate, from the index or one AniList request when the preview opens.
 
     useEffect(() => setTab('overview'), [media?.id]);
+
+    const why = media?.reason?.why;
+    const highlighted = useMemo(() => [...highlightedTags, ...(why ?? [])], [highlightedTags, why]);
+    const openTag = (tag: StoryTag) => {
+        onClose();
+        if (onTag) {
+            onTag(tag);
+            return;
+        }
+        writeSessionState('discoverSelection', withStoryTag(tag));
+        writeSessionState('discoverTab', 'discover');
+        navigate(AppRoutes.discover.path);
+    };
 
     if (!media) {
         return null;
@@ -139,11 +166,9 @@ export const RecPreviewDialog = ({
                                 </Typography>
                             </Stack>
                         </Stack>
-                        <Stack direction="row" sx={{ gap: 0.5, flexWrap: 'wrap', mt: 2 }}>
-                            {getVisibleTags(media).map(({ name }) => (
-                                <Chip key={name} label={name} size="small" variant="outlined" />
-                            ))}
-                        </Stack>
+                        <Box sx={{ mt: 2 }}>
+                            <StoryTagsList media={media} highlighted={highlighted} onTag={openTag} />
+                        </Box>
                     </>
                 )}
             </DialogContent>

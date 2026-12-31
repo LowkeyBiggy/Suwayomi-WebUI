@@ -154,6 +154,11 @@ msgstr "{0, plural, one {Second} other {Seconds}}"
 msgid "{0, plural, one {Show # more chapter} other {Show # more chapters}}"
 msgstr "{0, plural, one {Show # more chapter} other {Show # more chapters}}"
 
+#. placeholder {0}: tags.spoilers.length
+#: src/features/tsuji/recs/components/StoryTagsList.tsx
+msgid "{0, plural, one {Show # spoiler tag} other {Show # spoiler tags}}"
+msgstr "{0, plural, one {Show # spoiler tag} other {Show # spoiler tags}}"
+
 #. placeholder {0}: first.name
 #. placeholder {1}: votes.pctA
 #. placeholder {2}: second.name
@@ -1763,6 +1768,10 @@ msgstr "Couldn't load the report."
 #: src/features/tsuji/discover/components/TagPicker.tsx
 msgid "Couldn't load the tag list."
 msgstr "Couldn't load the tag list."
+
+#: src/features/tsuji/recs/components/StoryTagsList.tsx
+msgid "Couldn't load the tags."
+msgstr "Couldn't load the tags."
 
 #: src/features/tsuji/seen/components/TsujiSettingsDialog.tsx
 msgid "Couldn't load this list. Check the username and that the list is public."
@@ -4602,6 +4611,10 @@ msgstr "Show adult titles"
 msgid "Show all"
 msgstr "Show all"
 
+#: src/features/tsuji/recs/components/StoryTagsList.tsx
+msgid "Show all {total}"
+msgstr "Show all {total}"
+
 #: src/features/library/screens/LibrarySettings.tsx
 msgid "Show all duplicated entries in your library"
 msgstr "Show all duplicated entries in your library"
@@ -5001,6 +5014,7 @@ msgstr "Tag suggestions"
 
 #: src/features/tsuji/discover/components/TagPicker.tsx
 #: src/features/tsuji/recs/components/RecFilterBar.tsx
+#: src/features/tsuji/recs/components/StoryTagsList.tsx
 msgid "Tags"
 msgstr "Tags"
 

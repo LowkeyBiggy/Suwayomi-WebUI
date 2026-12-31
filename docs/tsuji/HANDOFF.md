@@ -4,13 +4,13 @@ Everything a new session needs to continue this fork. The fork adds a small set 
 the owner's Makimono Android fork) to Suwayomi-WebUI and is served by the owner's Suwayomi-Server as the **Custom**
 WebUI flavor. Current plan and last execution report: [PLAN.md](PLAN.md).
 
-## State (2026-12-29)
+## State (2026-12-30)
 
-| Branch                      | Commit                     | What                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| --------------------------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `custom`                    | `3ab7db03` (r3483, Latest) | Briefs #1-#21, MTL read-ahead, reader resume, translated drop notes, Comick unlinked entries, drop rate v6, library Play resume, Similar v2 (the Similar service first, reason lines, theme chips, refill after filters, English original type). Similar v2 shipped 2026-12-27, live check passed but for one ranking miss (open item 9). Unread badge twins shipped 2026-12-28 (r3477). For You: the English original fix and the "English originals" row shipped 2026-12-28 (r3480), the row's fixes after the phone check the same day (r3483). |
-| `feat/similar-chips-scroll` | this (draft pull request)  | Similar: any number of theme chips, a list that keeps loading. Built on mocks, **not checked live, not shipped**. Carries the r3483 docs note (branched off `chore/docs-r3483`).                                                                                                                                                                                                                                                                                                                                                                   |
-| `master`                    | upstream                   | Untouched mirror of Suwayomi/Suwayomi-WebUI. Never push to it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| Branch             | Commit             | What                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ------------------ | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `custom`           | `bc44597b` (r3487) | Briefs #1-#21, MTL read-ahead, reader resume, translated drop notes, Comick unlinked entries, drop rate v6, library Play resume, Similar v2 (the Similar service first, reason lines, theme chips, refill after filters, English original type). Similar v2 shipped 2026-12-27, live check passed but for one ranking miss (open item 9). Unread badge twins shipped 2026-12-28 (r3477). For You: the English original fix and the "English originals" row shipped 2026-12-28 (r3480), the row's fixes after the phone check the same day (r3483). Similar with several themes and a list that keeps loading shipped 2026-12-30 (r3487). |
+| `chore/docs-r3487` | this               | Docs only: r3487 shipped. Rides along with the next ship: branch the next feature off it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| `master`           | upstream           | Untouched mirror of Suwayomi/Suwayomi-WebUI. Never push to it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 
 Server: Suwayomi-Server **v2.4.2366** (upgraded 2026-10-19 from v2.3.2243; r3401 verified on it 2026-10-20), flavor
 Custom. MangaFire is gone (library on Atsumaru, Comix, ...); 32 raw sources (KR/JP/CN) installed, linked and
@@ -21,21 +21,37 @@ see Traps), `upstream` = Suwayomi/Suwayomi-WebUI. GitHub's default branch is `cu
 fresh clone starts on it; on the repo's home page never use Sync fork, Discard commits or Contribute: they act on
 `custom` against upstream's master.
 
-## In progress: Similar with several themes and no end (`feat/similar-chips-scroll`)
+## Shipped: Similar with several themes and no end (r3487)
 
 PLAN.md, "Similar: several themes at once and a list that keeps going" (build items, contract, acceptance list).
-The owner's decisions (2026-12-29): no cap on the list, any number of theme chips. The Similar service gains paging
-(`offset`, `total`, `next_offset`) and several themes (`chips=`, `selected`, `matched`); that side is Cowork's and was
-not live when this was built, so it is coded against the contract and tested on a fake.
+The owner's decisions (2026-12-29): no cap on the list, any number of theme chips. The Similar service gained paging
+(`offset`, `total`, `next_offset`) and several themes (`chips=`, `selected`, `matched`) on 2026-12-29 (Cowork's side).
 
 - Code: `similar/v2/similarPaging.ts` (pure: lists, when to load, groups), `useSimilarService.ts` (a list per set of
   themes), `SimilarCardList.tsx` (row or grid, the end of the list, "Keep looking"), `useServiceCards.ts` (details
   kept across pages), `SimilarV2Section.tsx` (chips, the hidden line, the sort note).
 - An answer without `total` is the old service: Similar then works as on r3483 (one chip, one call, 24 or 48 cards).
-  So the build is safe to deploy before the new service.
-- Verified on mocks only: unit tests and `similar-chips-scroll.e2e.mjs` (28 checks; 22 fail on the r3483 build).
-- **Next:** Cowork deploys the prerelease and runs PLAN.md's acceptance 1 to 8 and 10 against the live service; the
-  owner says "ship". Not checked anywhere: a real phone, Firefox outside CI, the owner's Top rated sort on a long list.
+- The relay takes about 120 calls a minute per client, then answers 503 with an HTML body: a failed page, the list stays.
+- Tests: `similarV2.test.ts` and `similar-chips-scroll.e2e.mjs` (28 checks; 22 fail on the r3483 build).
+
+Live (Cowork, r3487, 2026-12-30, the brief's items 1 to 8 and 10 pass): the first 24 cards as on r3483, then 153
+cards over 5 pages with no repeat; Eternal Club and Hand Jumper with Time Manipulation share 2 of the first 12 service
+cards; two and three themes with the right groups (three titles have all three); unpicking a theme takes 65 ms and
+makes no call; "Keep looking" after the first page and 3 more; `tsuji_recFilters` and every other global setting
+unchanged; 390 px width has no sideways overflow. **Not checked live:** a failed page against the real relay, the row
+layout (the owner's saved layout is the grid), Firefox, a real phone browser.
+
+Shipped on the owner's "ship" (2026-12-30): `custom` fast-forwarded to `bc44597b`. Pull request 6
+closed as merged by the push. CI run 52803700820, which promotes prerelease `r3487-bc44597b` to Latest without a rebuild,
+was still waiting for a GitHub runner 90 minutes later: check `releases/latest`, and if it still says r3483, re-run that
+run or have the owner tick "Set as the latest release" on r3487 (a cloud session may not edit releases).
+
+Seen on the live check, left as they are:
+
+- On the owner's filters the three-theme list starts at "2 of 3 themes": they hide the three titles with all three.
+- Under Top rated (the owner's sort) 20 of 22 cards changed place when the next page came in. Best match only adds at
+  the end.
+- At phone width the word COMMENTS runs past its button in Similar's header. Not from this change.
 
 ## Shipped: the row after the phone check (r3483)
 
@@ -170,6 +186,17 @@ Open questions for the owner (current behaviour in brackets): clicking a card ru
 in the preview); the card score is MangaBaka's rating (one scale for every card); by-title sends `type` only when the
 series' genres say Manhwa / Webtoon / Manhua / OEL / Manga.
 
+## In progress: what a story is about, in the preview (branch `feat/card-tags`, off `chore/docs-r3487`)
+
+PLAN.md, "The preview's tag list". Holding or right-clicking a card lists the title's MangaBaka tags, strongest first,
+in Similar, Discover and For You. Waits for a live check and "ship". Makimono has the same with the same rules
+(`StoryTags.kt` there): change both.
+
+- Code: `recs/storyTags.ts` (pure: parse, order, Discover selection), `recs/useStoryTags.ts` (one MangaBaka request per
+  opened card, kept for the tab), `recs/components/StoryTagsList.tsx`, used by `RecPreviewDialog.tsx`.
+- Tests: `storyTags.test.ts`, `card-tags.e2e.mjs`, and For You's part at the end of `for-you.e2e.mjs`.
+- No upstream file is touched.
+
 ## Open items
 
 1. **Reader resume: done** (r3389, verified live 2026-09-27: offset [5, 0.557], F5 and double F5 land within ~4 px
@@ -177,7 +204,7 @@ series' genres say Manhwa / Webtoon / Manhua / OEL / Manga.
    "Fix: webtoon resume lands short". r3388/r3389 came from a second thread; this thread owns the fork.
 2. **For You: done** (r3391, verified live 2026-09-28 against real AniList: 3 calls, all 200, the 4-seed batch
    without retry; 0 calls on reload; no started/completed/dropped titles in the top picks). PLAN.md, "Brief #3".
-3. The server runs r3483 (briefs #4-#21, MTL read-ahead fix, translated drop notes, Comick unlinked entries, drop rate v6, library Play resume, Similar v2, unread badge twins, For You's English original fix and "English originals" row with its fixes). Cowork's Discord chapter pings are off since the bell shipped. Older note: release `r3383-eb23a8e3` has a stale sha256 in its notes (its
+3. The server runs r3487 (briefs #4-#21, MTL read-ahead fix, translated drop notes, Comick unlinked entries, drop rate v6, library Play resume, Similar v2, unread badge twins, For You's English original fix and "English originals" row with its fixes, Similar with several themes and paging). Cowork's Discord chapter pings are off since the bell shipped. Older note: release `r3383-eb23a8e3` has a stale sha256 in its notes (its
    `.sha256` asset is right); the workflow no longer rebuilds an existing tag.
 4. Brief #4: **duplicate chapters** shipped 2026-10-15 (r3392 on `custom`; PLAN.md, "Brief #4").
 5. **Parked (owner: low priority):** paged reading modes follow the route state on F5 and have no in-page offset;
@@ -289,7 +316,8 @@ root: `gql_codegen.offline.ts`. Added: `docs/tsuji/**`, `.github/workflows/tsuji
   Settings switch was not enough: the fork's Actions tab also needed its one-time "I understand my workflows, go ahead
   and enable them" button (the workflow API still said `active` while no run was created). Seen again on
   2026-12-29: the first push of `feat/similar-chips-scroll` and its pull request created no run, two days after the
-  last enable and 19 hours after a run that worked, with every workflow `active` in the API. So check for a run a
+  last enable and 19 hours after a run that worked, with every workflow `active` in the API. A second push 14 minutes
+  later did start one (cause not known). So check for a run a
   minute after each push; a cloud session cannot read or change the setting.
 - **Repo renamed**: GitHub redirects Tsuji-Hub/Suwayomi-WebUI to LowkeyBiggy/Suwayomi-WebUI. Git push and pull work
   with the old URL. A cloud session's `gh api` access is tied to one of the two names: try `repos/LowkeyBiggy/...`
@@ -347,6 +375,10 @@ build, `test:tsuji:e2e`, zip `build/` like `pnpm build-zip` (with a `revision` f
 `r<commit count>-<short sha>` with the zip and a `.sha256` file. `feat/**` builds are prereleases. If the tag already
 exists (a checked feat prerelease fast-forwarded to `custom`), the run skips build and zip and, on `custom`, only
 promotes that prerelease to a full release, so the deployed zip and its sha256 stay the ones that were checked.
+
+The job may take 30 minutes (`timeout-minutes`). r3487's took 29 min 25 s, 28 of them the browser tests in two browsers
+(22 on r3483), so the next feature's build can time out. Raising the limit was proposed to the owner on 2026-12-29, not
+answered yet: do not change CI without a go. A ship is not affected (it skips the tests).
 
 ## Deploy (Cowork, not the coding session)
 

@@ -56,7 +56,9 @@ import { useFindToRead, useLibraryIndex, useRecFilters } from '@/features/tsuji/
 import { MyListNotice } from '@/features/tsuji/seen/components/MyListNotice.tsx';
 import { TsujiSettingsDialog } from '@/features/tsuji/seen/components/TsujiSettingsDialog.tsx';
 import { useSeen, useSeenActions } from '@/features/tsuji/seen/useSeen.tsx';
-import { useSessionState } from '@/features/tsuji/services/useSessionState.ts';
+import { useSessionState, writeSessionState } from '@/features/tsuji/services/useSessionState.ts';
+import type { StoryTag } from '@/features/tsuji/recs/storyTags.ts';
+import { getIncludedLabels, withStoryTag } from '@/features/tsuji/recs/storyTags.ts';
 import { ScrollRow } from '@/features/tsuji/recs/components/ScrollRow.tsx';
 import { getAniListNames, getSearchEngine, isUnmatchedMedia } from '@/features/tsuji/tags/baka.ts';
 import { useBakaFeed } from '@/features/tsuji/tags/useBakaFeed.ts';
@@ -112,6 +114,11 @@ const DiscoverBrowse = () => {
     // Browsing starts on the saved sort (tsuji_recFilters.sort); a choice made here wins for the session.
     const defaultSort = isBrowsing && sortOptions.includes(storedFilters.sort) ? storedFilters.sort : sortOptions[0];
     const sort: DiscoverSort = sortChoice && sortOptions.includes(sortChoice) ? sortChoice : defaultSort;
+    const pickedLabels = useMemo(() => getIncludedLabels(selection), [selection]);
+    const addTag = (tag: StoryTag) => {
+        setSelection(withStoryTag(tag, selection));
+        window.scrollTo(0, 0);
+    };
     const includedTags = useMemo(() => getIncludedTags(selection), [selection]);
     // Best match = chip fit + taste (brief #14); the taste weights come from For You's cache, never a request.
     const tasteWeights = useTasteWeights(isBrowsing);
@@ -422,6 +429,8 @@ const DiscoverBrowse = () => {
                 onFind={findToRead}
                 getSeenState={seen.getSeenState}
                 onMark={markSeen}
+                onTag={addTag}
+                highlightedTags={pickedLabels}
             />
         </Stack>
     );
@@ -431,6 +440,12 @@ export const Discover = () => {
     const { t } = useLingui();
     const [tab, setTab] = useSessionState<'discover' | 'forYou'>('discoverTab', 'discover');
     const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+    // A tag from a For You card: the Discover tab reads its selection when it opens.
+    const openTag = (tag: StoryTag) => {
+        writeSessionState('discoverSelection', withStoryTag(tag));
+        setTab('discover');
+        window.scrollTo(0, 0);
+    };
 
     useAppTitle(t`Discover`);
 
@@ -451,7 +466,7 @@ export const Discover = () => {
                     </IconButton>
                 </CustomTooltip>
             </Stack>
-            {tab === 'discover' ? <DiscoverBrowse /> : <ForYouTab />}
+            {tab === 'discover' ? <DiscoverBrowse /> : <ForYouTab onTag={openTag} />}
             <TsujiSettingsDialog isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
         </Stack>
     );
