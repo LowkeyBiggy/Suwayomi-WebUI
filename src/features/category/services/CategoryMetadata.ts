@@ -37,6 +37,7 @@ export const DEFAULT_CATEGORY_METADATA: ICategoryMetadata = {
     hasTrackerBinding: {},
     hasStatus: {} as LibraryOptions['hasStatus'],
     hasSource: {},
+    tsujiStalledMonths: undefined,
 };
 
 const convertAppMetadataToGqlMetadata = (

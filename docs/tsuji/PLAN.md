@@ -14,9 +14,52 @@ Working plan for the current feature and the report of its last run. State, rule
 5. Library load: no `checkForWebUIUpdate` error in the server log and no ~10 s stall.
 6. Tests cover list parsing, hide rules, merge-on-write for `tsuji_seen`, timeout + parallel landing, sort memory.
 
+# Stalled titles: "No new chapter in 3+ / 6+ months" (branch `feat/stalled-filter`)
+
+The owner's ask (2026-12-31): beside Completed, be able to pick "over 3 months" or "over 6 months" without a new
+chapter, because a title still marked ongoing that long is likely finished or on hiatus and only never got updated.
+Chosen the same day: Discover, Similar and the library, in both apps (Makimono has its own branch, same rules).
+
+What a user expects: "I tick Completed and 6+ months, and I get the finished titles plus the ones that just stopped."
+
+Evidence (live, 2026-12-31): AniList and MangaBaka have no last-chapter date (their update dates are record edits).
+Comick's search row has one (`uploaded_at`) and the AniList id. Of 150 titles AniList calls ongoing, Comick dated 148:
+38 had nothing for 3 months, 29 for 6. MangaUpdates agreed on 36 of the 38. Comick cannot list stalled titles (no
+oldest-first order, no paging past 1000), so the date is looked up for the ongoing cards at hand.
+
+## Build
+
+1. **The rule** (`recs/stalled.ts`, `recs/filters.ts`): with the filter on, a card needs a picked status **or** to be
+   stalled: ongoing or on hiatus, last chapter at least 3 / 6 months ago (the months of the "> 3 MO" tag). No date: not
+   stalled, so hidden. With no status picked only stalled titles show. Every other filter still applies. Saved with
+   the other filters (`stalledMonths` in `tsuji_recFilters`).
+2. **What catalogs are asked for** (`getQueryStatuses`): the picked statuses plus ongoing and hiatus.
+3. **The dates** (`recs/useChapterDates.ts`, `loadChapterDate` in `comick/ComickService.ts`): only for cards that pass
+   everything else and that no picked status lets in (`needsChapterDate`). First Comick's most followed ongoing and
+   paused series (12 calls a day, dates for about 2,900 AniList ids, 7 in 10 ongoing Discover cards), then the
+   freshness tag's own lookup by title, cached a day. The date goes on the card, so its tag needs no second lookup.
+4. **Paging**: a page counts as empty only once its dates are in (Discover's three empty pages, Similar's "Keep
+   looking"). Skeletons stay meanwhile.
+5. **Comick away**: one line says stalled titles are missing; the picked statuses still show.
+6. **The library** (`library/libraryStalled.ts`): no request to Comick. The newest chapter date Suwayomi has, or the relay
+   index's last release when that is newer (a source that stopped updating is not a series that did). Not for titles
+   marked completed or cancelled. An excluded status still excludes. Saved per category (`tsujiStalledMonths`).
+7. **For You** has no such filter and ignores the saved one.
+
+## Acceptance
+
+1. Discover, Complete + 6+ months: finished titles and ongoing ones tagged "> 6 MO" or "> 1 YR", nothing fresher.
+2. 3+ months adds titles tagged "> 3 MO".
+3. The 12 list calls go through the real relay (`/comick/v1.0/search?sort=follow...&limit=300`) and are made once a day.
+4. Similar shows the same rule on its list and keeps loading while the filters hide most of a page.
+5. Library: 6+ months shows only titles whose newest chapter is that old; ticking Completed adds the completed ones; kept
+   after a reload.
+6. Filter off: Discover, Similar, For You and the library as on r3487, and no Comick list call.
+
 # Similar: several themes at once and a list that keeps going (branch `feat/similar-chips-scroll`)
 
-**Built 2026-12-29, not checked live, not shipped.** Brief `Suwayomi_Prompt-WebUI22-SimilarChipsScroll_v1.md` (the
+**Shipped 2026-12-30 as r3487** (`custom` at `bc44597b`, pull request 6). Cowork's live check passed items 1 to 8 and
+10; result and what it did not cover: HANDOFF.md. Brief `Suwayomi_Prompt-WebUI22-SimilarChipsScroll_v1.md` (the
 owner's decisions of 2026-12-29: no cap on the list, any number of theme chips, for the default list and for theme
 lists, in both apps). Makimono builds the same from its own brief; the two threads agreed the wording.
 

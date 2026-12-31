@@ -37,7 +37,9 @@ import { useDiscoverFeed, useTagCatalog } from '@/features/tsuji/discover/useDis
 import { TagPicker } from '@/features/tsuji/discover/components/TagPicker.tsx';
 import { ForYouTab } from '@/features/tsuji/forYou/components/ForYouTab.tsx';
 import type { RecFilters } from '@/features/tsuji/recs/filters.ts';
-import { passesFilters } from '@/features/tsuji/recs/filters.ts';
+import { getQueryStatuses, needsChapterDate, passesFilters } from '@/features/tsuji/recs/filters.ts';
+import { useChapterDates } from '@/features/tsuji/recs/useChapterDates.ts';
+import { ChapterDatesNote } from '@/features/tsuji/recs/components/ChapterDatesNote.tsx';
 import type { FitChips } from '@/features/tsuji/recs/bestMatch.ts';
 import { countFitChips, NO_FIT_CHIPS, rankBestMatch } from '@/features/tsuji/recs/bestMatch.ts';
 import { useTasteWeights } from '@/features/tsuji/forYou/useTasteWeights.ts';
@@ -120,14 +122,15 @@ const DiscoverBrowse = () => {
     const { isDown: isAniListDown } = useAniListHealth();
     useCommentsSettings();
     const titleIndex = useListTitleIndex();
+    const queryStatuses = useMemo(() => getQueryStatuses(filters), [filters.statuses, filters.stalledMonths]);
     const comickFor = useCallback(
         (comickSort: string): ComickFallback => ({
             sort: comickSort,
             types: filters.types,
-            statuses: filters.statuses,
+            statuses: queryStatuses,
             minChapters: filters.minChapters,
         }),
-        [filters.types, filters.statuses, filters.minChapters],
+        [filters.types, queryStatuses, filters.minChapters],
     );
     const comickTrending = useMemo(() => comickFor('TRENDING'), [comickFor]);
     const comickPopular = useMemo(() => comickFor('POPULARITY'), [comickFor]);
@@ -234,6 +237,24 @@ const DiscoverBrowse = () => {
         [filters, libraryIndex, seen.getSeenState],
     );
 
+    // The stalled filter: Comick's date for each ongoing card that only its last chapter can let in.
+    const chapterDates = useChapterDates(
+        useMemo(
+            () =>
+                libraryIndex && filters.stalledMonths
+                    ? [...feed.pages, ...(isLanding ? popular.pages.slice(0, 1) : [])]
+                          .flatMap((page) => adoptListIds(page, titleIndex))
+                          .filter((media) =>
+                              needsChapterDate(media, filters, libraryIndex, {
+                                  applyTagFilters: false,
+                                  getSeenState: seen.getSeenState,
+                              }),
+                          )
+                    : [],
+            [feed.pages, isLanding, popular.pages, titleIndex, filters, libraryIndex, seen.getSeenState],
+        ),
+    );
+
     // AniList searches AND their genres server side; tag chips score by the card's tag rank.
     const fitChips: FitChips = useMemo(() => {
         if (isBakaSearch) {
@@ -252,7 +273,7 @@ const DiscoverBrowse = () => {
         const seenIds = new Set<number>();
         // Comick cards without an AniList id take the id of the list title they match (brief #15).
         const visiblePages = feed.pages.map((feedPage) => {
-            const page = adoptListIds(feedPage, titleIndex);
+            const page = adoptListIds(feedPage, titleIndex).map(chapterDates.withDate);
             return (
                 isBestMatch ? rankBestMatch(page, fitChips, tasteWeights, isBakaSearch ? 'order' : 'popularity') : page
             ).filter((media) => {
@@ -268,14 +289,16 @@ const DiscoverBrowse = () => {
             items: visiblePages.flat(),
             emptyStreak: getTrailingSparseStreak(visiblePages.map((page) => page.length)),
         };
-    }, [feed.pages, titleIndex, isBestMatch, fitChips, tasteWeights, isBakaSearch, isVisible]);
+    }, [feed.pages, titleIndex, chapterDates.withDate, isBestMatch, fitChips, tasteWeights, isBakaSearch, isVisible]);
 
     const popularRow = useMemo(
         () =>
             isLanding && landingSource === 'trending'
-                ? adoptListIds(popular.pages[0] ?? [], titleIndex).filter(isVisible)
+                ? adoptListIds(popular.pages[0] ?? [], titleIndex)
+                      .map(chapterDates.withDate)
+                      .filter(isVisible)
                 : [],
-        [isLanding, landingSource, popular.pages, titleIndex, isVisible],
+        [isLanding, landingSource, popular.pages, titleIndex, chapterDates.withDate, isVisible],
     );
 
     // Cards wait for the library index and the AniList list (capped by its 4 s timeout), so hidden titles don't
@@ -283,8 +306,10 @@ const DiscoverBrowse = () => {
     const areCardsReady = !!libraryIndex && seen.isSettled;
     const isInitialLoading =
         !areCardsReady || (isLanding && landingSource === 'loading') || (feed.isLoading && !feed.pages.length);
+    // Cards still waiting for their date may yet show: a page counts as empty only once they have it.
+    const isLoadingMore = feed.isLoading || !chapterDates.isSettled;
     const canAutoLoad =
-        areCardsReady && feed.hasNextPage && !feed.isLoading && !feed.isError && emptyStreak < MAX_EMPTY_PAGE_STREAK;
+        areCardsReady && feed.hasNextPage && !isLoadingMore && !feed.isError && emptyStreak < MAX_EMPTY_PAGE_STREAK;
 
     const sentinelRef = useRef<HTMLDivElement>(null);
     const [isSentinelVisible, setIsSentinelVisible] = useState(false);
@@ -342,9 +367,11 @@ const DiscoverBrowse = () => {
                     label: value === 'TRENDING' ? t`Trending` : t(REC_SORT_LABELS[value]),
                 }))}
                 onSortChange={(value) => setSortChoice(value as DiscoverSort)}
+                showStalled
             />
             <AniListFallbackNote message={t`AniList is down: showing titles from Comick and MangaBaka.`} />
             <MyListNotice myList={seen.myList} />
+            <ChapterDatesNote isShown={chapterDates.isUnavailable} />
             {hasFellBack && !isInitialLoading && (
                 <Typography variant="caption" sx={{ color: 'text.secondary' }}>
                     {isLanding
@@ -382,7 +409,7 @@ const DiscoverBrowse = () => {
             )}
             {isInitialLoading && <Skeletons count={12} />}
             {!isInitialLoading && !!items.length && <CardGrid>{items.map(renderCard)}</CardGrid>}
-            {!isInitialLoading && !items.length && !feed.hasNextPage && !feed.isError && (
+            {!isInitialLoading && !items.length && !feed.hasNextPage && !feed.isError && chapterDates.isSettled && (
                 <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                     {t`No titles match these tags and filters.`}
                 </Typography>
@@ -403,17 +430,17 @@ const DiscoverBrowse = () => {
             )}
             {!isInitialLoading && !feed.isError && feed.hasNextPage && emptyStreak >= MAX_EMPTY_PAGE_STREAK && (
                 <Stack sx={{ alignItems: 'center', gap: 1 }}>
-                    {!items.length && (
+                    {!items.length && chapterDates.isSettled && (
                         <Typography variant="body2" sx={{ color: 'text.secondary' }}>
                             {t`Nothing matched your filters in the titles loaded so far.`}
                         </Typography>
                     )}
-                    <Button onClick={feed.loadMore} disabled={feed.isLoading}>
+                    <Button onClick={feed.loadMore} disabled={isLoadingMore}>
                         {t`Load more`}
                     </Button>
                 </Stack>
             )}
-            {!isInitialLoading && feed.isLoading && <Skeletons count={6} />}
+            {!isInitialLoading && isLoadingMore && <Skeletons count={6} />}
             <div ref={sentinelRef} />
             <RecPreviewDialog
                 media={preview.media}

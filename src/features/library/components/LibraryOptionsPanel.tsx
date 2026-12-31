@@ -39,6 +39,7 @@ import { GridLayout } from '@/base/Base.types';
 import { getErrorMessage } from '@/lib/HelperFunctions.ts';
 import { Collapsable } from '@/base/components/Collapsable.tsx';
 import Replay from '@mui/icons-material/Replay';
+import { TsujiLibraryStalledFilter } from '@/features/tsuji/library/TsujiLibraryStalledFilter.tsx';
 import { TsujiLibraryProgressSetting } from '@/features/tsuji/progress/components/TsujiProgressSettings.tsx';
 
 const TITLES: { [key in 'filter' | 'sort' | 'display']: MessageDescriptor } = {
@@ -112,9 +113,9 @@ export const LibraryOptionsPanel = ({
         makeToast(t`Could not save the default search settings to the server`, 'error', getErrorMessage(e)),
     );
 
-    const isStatusFilterActive = Object.values(MangaStatus).some(
-        (status) => categoryLibraryOptions.hasStatus[status] != null,
-    );
+    const isStatusFilterActive =
+        !!categoryLibraryOptions.tsujiStalledMonths ||
+        Object.values(MangaStatus).some((status) => categoryLibraryOptions.hasStatus[status] != null);
     const isTrackerFilterActive = loggedInTrackers.some(
         (tracker) => categoryLibraryOptions.hasTrackerBinding[tracker.id] != null,
     );
@@ -171,6 +172,10 @@ export const LibraryOptionsPanel = ({
                                     />
                                 ))}
                                 isActive={isStatusFilterActive}
+                            />
+                            <TsujiLibraryStalledFilter
+                                months={categoryLibraryOptions.tsujiStalledMonths}
+                                onChange={(months) => updateCategoryLibraryOptions('tsujiStalledMonths', months)}
                             />
                             {!!loggedInTrackers.length && (
                                 <CollapsableFilter

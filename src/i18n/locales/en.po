@@ -476,6 +476,10 @@ msgstr "{ttl, plural, one {Delete log files that are older than # day} other {De
 msgid "{userName}'s AniList list has no manga being read or finished. For You builds on that list; the username is in Discover settings."
 msgstr "{userName}'s AniList list has no manga being read or finished. For You builds on that list; the username is in Discover settings."
 
+#: src/features/tsuji/recs/components/StalledFilter.tsx
+msgid "{value}+ months"
+msgstr "{value}+ months"
+
 #: src/features/reader/settings/components/DefaultSettingFootnote.tsx
 msgid "*: Active setting"
 msgstr "*: Active setting"
@@ -1353,6 +1357,10 @@ msgstr "Comic"
 #: src/features/tsuji/comments/components/CommentsSettings.tsx
 msgid "Comick"
 msgstr "Comick"
+
+#: src/features/tsuji/recs/components/ChapterDatesNote.tsx
+msgid "Comick didn't answer with chapter dates, so stalled titles are missing for now."
+msgstr "Comick didn't answer with chapter dates, so stalled titles are missing for now."
 
 #: src/features/tsuji/comments/components/CommentsPanel.tsx
 msgid "Comick has no thread for chapter {chapter}"
@@ -3555,6 +3563,10 @@ msgstr "No match found"
 msgid "No matching tags."
 msgstr "No matching tags."
 
+#: src/features/tsuji/recs/components/StalledFilter.tsx
+msgid "No new chapter in"
+msgstr "No new chapter in"
+
 #: src/features/tsuji/recs/components/RecCard.tsx
 msgid "No new chapter in over 3 months"
 msgstr "No new chapter in over 3 months"
@@ -3680,6 +3692,10 @@ msgstr "Obsolete"
 msgid "OEL"
 msgstr "OEL"
 
+#: src/features/tsuji/recs/components/StalledFilter.tsx
+msgid "Off"
+msgstr "Off"
+
 #: src/features/reader/overlay/navigation/desktop/quick-settings/components/ReaderNavBarDesktopOffsetDoubleSpread.tsx
 #: src/features/reader/settings/behaviour/ReaderBehaviourSettings.tsx
 msgid "Offset double spreads"
@@ -3720,6 +3736,10 @@ msgstr "Oneshot"
 #: src/features/tsuji/recs/Recs.constants.ts
 msgid "Ongoing"
 msgstr "Ongoing"
+
+#: src/features/tsuji/recs/components/RecFilterBar.tsx
+msgid "Ongoing titles that went quiet, shown together with the statuses picked above. Dates come from Comick; titles without one stay hidden."
+msgstr "Ongoing titles that went quiet, shown together with the statuses picked above. Dates come from Comick; titles without one stay hidden."
 
 #: src/features/migration/Migration.constants.ts
 msgid "Only outdated matches found"
@@ -5171,6 +5191,10 @@ msgstr "This will remove the tracking locally."
 #: src/features/reader/settings/behaviour/components/ReaderSettingScrollAmount.tsx
 msgid "Tiny"
 msgstr "Tiny"
+
+#: src/features/tsuji/library/TsujiLibraryStalledFilter.tsx
+msgid "Titles not marked completed or cancelled that went quiet, shown together with the statuses ticked above. A source that stopped updating can look the same."
+msgstr "Titles not marked completed or cancelled that went quiet, shown together with the statuses ticked above. A source that stopped updating can look the same."
 
 #: src/features/tsuji/seen/components/TsujiSettingsDialog.tsx
 msgid "Titles on this public list are badged, and hidden while \"Hide what's on my AniList\" is on."

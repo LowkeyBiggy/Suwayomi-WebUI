@@ -155,8 +155,9 @@ export const SimilarCardList = <Card,>({
     };
     const body = (() => {
         if (!shownCount) {
-            // Nothing to show yet and more to ask for: the placeholder stays until a page brings a card or the run ends.
-            if (hasMore && step !== 'paused') {
+            // Nothing to show yet and more to ask for: the placeholder stays until a page brings a card or the run ends
+            // (and while cards still wait for what decides on them).
+            if (!isSettled || (hasMore && step !== 'paused')) {
                 return (
                     <SkeletonRow aria-busy>
                         {SKELETON_KEYS.map((key) => (

@@ -203,6 +203,9 @@ export const APP_METADATA: Record<
     hasSource: {
         convert: convertToObject<LibraryOptions['hasSource']>,
     },
+    tsujiStalledMonths: {
+        convert: (value) => convertToTypeNullAndUndefined(value, (months) => convertToNumber(months, 0)),
+    },
     customThemes: {
         convert: convertToObject<MetadataThemeSettings['customThemes']>,
     },
@@ -444,6 +447,7 @@ export const GLOBAL_METADATA_KEYS: AppMetadataKeys[] = [
     'hasTrackerBinding',
     'hasStatus',
     'hasSource',
+    'tsujiStalledMonths',
     // sort
     'sortBy',
     'sortDesc',

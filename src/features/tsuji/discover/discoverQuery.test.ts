@@ -38,6 +38,15 @@ describe('buildDiscoverVariables', () => {
             }),
         ).toMatchObject({ statusIn: ['RELEASING'], minScore: 69, country: 'KR' }));
 
+    it('asks for ongoing and paused titles beside the picked status while the stalled filter is on', () =>
+        expect(
+            buildDiscoverVariables(EMPTY_SELECTION, {
+                ...DEFAULT_REC_FILTERS,
+                statuses: ['FINISHED'],
+                stalledMonths: 6,
+            }),
+        ).toEqual({ statusIn: ['FINISHED', 'HIATUS', 'RELEASING'] }));
+
     it('keeps Manhua (CN + TW), English original (none on AniList) and multi-type filtering client-side', () => {
         expect(
             buildDiscoverVariables(EMPTY_SELECTION, { ...DEFAULT_REC_FILTERS, types: ['MANHUA'] }),

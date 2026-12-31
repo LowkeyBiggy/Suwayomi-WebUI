@@ -33,6 +33,7 @@ import {
     REC_STATUSES,
 } from '@/features/tsuji/recs/filters.ts';
 import { COMIC_TYPE_LABELS, STATUS_BADGES } from '@/features/tsuji/recs/Recs.constants.ts';
+import { StalledFilter } from '@/features/tsuji/recs/components/StalledFilter.tsx';
 import { setTriState, TriStateChip } from '@/features/tsuji/recs/components/TriStateChip.tsx';
 
 /** Tags beyond this many (most common first) are left out of the popover to keep it scannable. */
@@ -51,6 +52,7 @@ export const RecFilterBar = ({
     onSortChange,
     tagOptions,
     showHiddenGems = false,
+    showStalled = false,
     typeNote,
     sortNote,
     filtersButtonRef,
@@ -63,6 +65,8 @@ export const RecFilterBar = ({
     /** Similar only: tri-state tags built from the loaded recs. */
     tagOptions?: string[];
     showHiddenGems?: boolean;
+    /** Discover and Similar only: ongoing titles without a new chapter for months. */
+    showStalled?: boolean;
     /** Under the Type chips: what a ticked type does not do on this screen (For You and English originals). */
     typeNote?: string;
     /** Beside the controls: what the chosen sort works on here (Similar's list that keeps loading). */
@@ -74,10 +78,11 @@ export const RecFilterBar = ({
     const [anchor, setAnchor] = useState<HTMLElement | null>(null);
 
     const update = (partial: Partial<RecFilters>) => onFiltersChange({ ...filters, ...partial });
-    // Hidden gems and tag filters only apply where their controls are shown (Similar).
+    // Hidden gems, stalled and tag filters only apply where their controls are shown.
     const activeCount = countActiveFilters({
         ...filters,
         hiddenGems: showHiddenGems && filters.hiddenGems,
+        stalledMonths: showStalled ? filters.stalledMonths : 0,
         tags: tagOptions ? filters.tags : {},
     });
     // Active tag filters are saved globally: always list them first, even when this series' recs lack the tag.
@@ -210,6 +215,13 @@ export const RecFilterBar = ({
                             />
                         ))}
                     </Stack>
+                    {showStalled && (
+                        <StalledFilter
+                            months={filters.stalledMonths}
+                            onChange={(stalledMonths) => update({ stalledMonths })}
+                            note={t`Ongoing titles that went quiet, shown together with the statuses picked above. Dates come from Comick; titles without one stay hidden.`}
+                        />
+                    )}
                     <FormLabel>{t`Minimum chapters`}</FormLabel>
                     <ToggleButtonGroup
                         size="small"
